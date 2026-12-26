@@ -57,6 +57,23 @@ def test_unknown_and_malformed_ids_are_404(ready):
     assert ready.get("/api/roteiros/not-an-id").status_code == 404
 
 
+def test_a_malformed_id_is_a_404_on_every_endpoint_not_a_server_error(ready, admin):
+    bad = "not-an-id"
+    attempts = [
+        ("PATCH", f"/api/roteiros/{bad}", {"title": "x"}),
+        ("DELETE", f"/api/roteiros/{bad}", None),
+        ("POST", f"/api/roteiros/{bad}/entries", {"pbh_id": 1}),
+        ("PATCH", f"/api/roteiros/{bad}/entries/1", {"done": True}),
+        ("DELETE", f"/api/roteiros/{bad}/entries/1", None),
+        ("PUT", f"/api/roteiros/{bad}/order", {"entry_ids": []}),
+    ]
+    for method, path, body in attempts:
+        assert ready.request(method, path, json=body, headers=admin).status_code == 404, (
+            method,
+            path,
+        )
+
+
 def test_new_entries_go_in_by_date_and_time(ready, admin):
     roteiro = make_roteiro(ready, admin)
     for pbh_id in (3, 2, 1, 4):  # added in a scrambled order
@@ -200,3 +217,30 @@ def test_an_entry_whose_desfile_left_the_programacao_stays_visible(ready, admin,
 
 def test_title_is_required(ready, admin):
     assert ready.post("/api/roteiros", json={"title": ""}, headers=admin).status_code == 422
+
+
+def test_stay_time_defaults_to_an_hour_and_can_be_changed_by_any_member(ready, admin, member):
+    ana = member("ana")
+    roteiro = make_roteiro(ready, admin)
+    ready.post(f"/api/roteiros/{roteiro}/entries", json={"pbh_id": 1}, headers=admin)
+    entry = ready.get(f"/api/roteiros/{roteiro}").json()["entries"][0]
+    assert entry["stay_minutes"] == 60
+
+    changed = ready.patch(
+        f"/api/roteiros/{roteiro}/entries/{entry['id']}", json={"stay_minutes": 120}, headers=ana
+    )
+    assert changed.status_code == 204
+    assert ready.get(f"/api/roteiros/{roteiro}").json()["entries"][0]["stay_minutes"] == 120
+
+
+def test_stay_time_must_be_between_15_minutes_and_6_hours(ready, admin):
+    roteiro = make_roteiro(ready, admin)
+    ready.post(f"/api/roteiros/{roteiro}/entries", json={"pbh_id": 1}, headers=admin)
+    entry_id = ready.get(f"/api/roteiros/{roteiro}").json()["entries"][0]["id"]
+    for minutes in (0, 14, 361):
+        response = ready.patch(
+            f"/api/roteiros/{roteiro}/entries/{entry_id}",
+            json={"stay_minutes": minutes},
+            headers=admin,
+        )
+        assert response.status_code == 422, minutes

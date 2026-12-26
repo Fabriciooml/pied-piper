@@ -29,6 +29,7 @@ export function useRoteiroActions(id: string) {
   return {
     rename: action((title: string) => api.roteiros.rename(id, title)),
     note: action((v: { entryId: number; note: string }) => api.roteiros.changeEntry(id, v.entryId, { note: v.note })),
+    stay: action((v: { entryId: number; minutes: number }) => api.roteiros.changeEntry(id, v.entryId, { stay_minutes: v.minutes })),
     done: action((v: { entryId: number; done: boolean }) => api.roteiros.changeEntry(id, v.entryId, { done: v.done })),
     remove: action((entryId: number) => api.roteiros.removeEntry(id, entryId)),
     reorder: action((entryIds: number[]) => api.roteiros.reorder(id, entryIds)),

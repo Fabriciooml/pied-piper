@@ -58,6 +58,7 @@ export interface RoteiroEntry {
   pbh_id: number; // the Desfile
   position: number;
   note: string;
+  stay_minutes: number; // how long the group plans to stay (PBH gives no end time)
   done: boolean;
   done_by: string | null;
   added_by: string;

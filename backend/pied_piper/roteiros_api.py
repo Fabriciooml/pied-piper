@@ -25,6 +25,7 @@ class NewEntry(BaseModel):
 class EntryChange(BaseModel):
     note: str | None = Field(default=None, max_length=500)
     done: bool | None = None
+    stay_minutes: int | None = Field(default=None, ge=15, le=360)
 
 
 class Order(BaseModel):
@@ -114,9 +115,15 @@ class RoteirosApi(Component):
         async def change_entry(
             roteiro_id: str, entry_id: int, body: EntryChange, user: Member
         ) -> None:
+            roteiro_id = check_id(roteiro_id)
             try:
                 await self.roteiros.update_entry(
-                    roteiro_id, entry_id, user.user_id, note=body.note, done=body.done
+                    roteiro_id,
+                    entry_id,
+                    user.user_id,
+                    note=body.note,
+                    done=body.done,
+                    stay_minutes=body.stay_minutes,
                 )
             except (RoteiroNotFound, EntryNotFound) as error:
                 raise missing(error) from None

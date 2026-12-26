@@ -3,7 +3,7 @@ import type { RoteiroEntry } from "../types";
 import { ago, groupEntries, moveWithinDay } from "./roteiro";
 
 const entry = (id: number, date: string | null): RoteiroEntry => ({
-  id, pbh_id: id, position: id, note: "", done: false, done_by: null, added_by: "x",
+  id, pbh_id: id, position: id, note: "", stay_minutes: 60, done: false, done_by: null, added_by: "x",
   bloco: `B${id}`, date, time: "10:00", address: null, neighborhood: null, lat: null, lng: null,
 });
 

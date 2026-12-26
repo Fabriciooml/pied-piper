@@ -80,7 +80,7 @@ export const api = {
     rename: (id: string, title: string) => send_<void>("PATCH", `/api/roteiros/${id}`, { title }),
     remove: (id: string) => send_<void>("DELETE", `/api/roteiros/${id}`),
     addEntry: (id: string, pbhId: number) => post<Roteiro>(`/api/roteiros/${id}/entries`, { pbh_id: pbhId }),
-    changeEntry: (id: string, entryId: number, change: { note?: string; done?: boolean }) =>
+    changeEntry: (id: string, entryId: number, change: { note?: string; done?: boolean; stay_minutes?: number }) =>
       send_<void>("PATCH", `/api/roteiros/${id}/entries/${entryId}`, change),
     removeEntry: (id: string, entryId: number) => send_<void>("DELETE", `/api/roteiros/${id}/entries/${entryId}`),
     reorder: (id: string, entryIds: number[]) => send_<void>("PUT", `/api/roteiros/${id}/order`, { entry_ids: entryIds }),

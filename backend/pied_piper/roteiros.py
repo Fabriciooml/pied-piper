@@ -27,7 +27,7 @@ class DesfileNotFound(Exception):
 
 
 ENTRY_SQL = """
-SELECT e.id, e.pbh_id, e.position, e.note, e.done, done_by.username AS done_by, adder.username AS added_by,
+SELECT e.id, e.pbh_id, e.position, e.note, e.stay_minutes, e.done, done_by.username AS done_by, adder.username AS added_by,
        d.date::text AS date, d.time, d.address, d.neighborhood, d.lat, d.lng, b.name AS bloco
 FROM roteiro_entry e
 JOIN account adder ON adder.id = e.added_by
@@ -188,13 +188,18 @@ class Roteiros(Component):
         entry_id: int,
         account_id: str,
         *,
-        note: str | None,
-        done: bool | None,
+        note: str | None = None,
+        done: bool | None = None,
+        stay_minutes: int | None = None,
     ) -> None:
         async with self.database.session() as session:
             await _require_roteiro(session, roteiro_id)
             if note is not None:
                 await self._set(session, roteiro_id, entry_id, "note = :note", {"note": note})
+            if stay_minutes is not None:
+                await self._set(
+                    session, roteiro_id, entry_id, "stay_minutes = :stay", {"stay": stay_minutes}
+                )
             if done is not None:
                 await self._set(
                     session,

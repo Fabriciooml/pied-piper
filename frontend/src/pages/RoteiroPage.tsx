@@ -5,6 +5,8 @@ import { useRoteiro, useRoteiroActions } from "../hooks/useRoteiros";
 import { longDate } from "../lib/dates";
 import { directionsUrl } from "../lib/links";
 import { ago, groupEntries, moveWithinDay } from "../lib/roteiro";
+import { describeHop, formatWalk, hopBetween } from "../lib/travel";
+import { NextStop } from "../components/NextStop";
 import type { Roteiro, RoteiroEntry } from "../types";
 import styles from "./Roteiros.module.css";
 
@@ -75,14 +77,27 @@ export function RoteiroPage({ id, navigate }: { id: string; navigate: (path: str
         {canEdit && <button className={styles.plain} onClick={removeRoteiro}>Apagar</button>}
       </div>
 
+      <NextStop entries={roteiro.entries} canEdit={canEdit} onDone={(entryId) => actions.done.mutate({ entryId, done: true })} />
+
       {roteiro.entries.length === 0 && <p className={styles.meta}>Nenhuma parada ainda. Escolha um bloco no mapa e toque em “Adicionar ao roteiro”.</p>}
 
       {groupEntries(roteiro.entries).map((group) => (
         <section key={group.date ?? "fora"}>
           <h2 className={styles.day}>{group.date ? longDate(group.date) : "Fora da programação"}</h2>
-          {group.entries.map((entry) => (
-            <EntryRow key={entry.id} entry={entry} roteiro={roteiro} canEdit={canEdit} actions={actions} />
-          ))}
+          {group.entries.map((entry, i) => {
+            const hop = i > 0 ? hopBetween(group.entries[i - 1], entry) : null;
+            return (
+              <div key={entry.id}>
+                {hop && (
+                  <div className={`${styles.hop} ${hop.status !== "ok" ? styles.hopWarn : ""}`} role={hop.status === "ok" ? undefined : "note"}>
+                    <span aria-hidden="true">↓</span> {describeHop(hop)}
+                    <span className={styles.tag}>estimativa</span>
+                  </div>
+                )}
+                <EntryRow entry={entry} roteiro={roteiro} canEdit={canEdit} actions={actions} />
+              </div>
+            );
+          })}
         </section>
       ))}
     </div>
@@ -101,6 +116,9 @@ function TitleEditor({ title, onSave, onCancel }: { title: string; onSave: (titl
 }
 
 type Actions = ReturnType<typeof useRoteiroActions>;
+
+// How long the group might stay at a bloco; the next-stop check uses it because PBH gives no end time.
+const STAY_OPTIONS = [30, 45, 60, 90, 120, 180, 240];
 
 function EntryRow({ entry, roteiro, canEdit, actions }: { entry: RoteiroEntry; roteiro: Roteiro; canEdit: boolean; actions: Actions }) {
   const [note, setNote] = useState(entry.note);
@@ -136,6 +154,18 @@ function EntryRow({ entry, roteiro, canEdit, actions }: { entry: RoteiroEntry; r
             <label className={styles.check}>
               <input type="checkbox" checked={entry.done} onChange={(e) => actions.done.mutate({ entryId: entry.id, done: e.target.checked })} />
               Já fui
+            </label>
+          )}
+          {canEdit && !gone && (
+            <label className={styles.stay}>
+              Ficamos
+              <select
+                value={entry.stay_minutes}
+                onChange={(e) => actions.stay.mutate({ entryId: entry.id, minutes: Number(e.target.value) })}
+                aria-label={`Tempo em ${entry.bloco}`}
+              >
+                {STAY_OPTIONS.map((m) => <option key={m} value={m}>{formatWalk(m)}</option>)}
+              </select>
             </label>
           )}
           {!gone && entry.lat !== null && entry.lng !== null && (

@@ -7,7 +7,7 @@ import type { Roteiro, RoteiroEntry } from "../types";
 vi.mock("../components/MapView", () => ({ MapView: () => <div data-testid="map" /> }));
 
 const entry = (id: number, bloco: string, date: string, time: string, extra: Partial<RoteiroEntry> = {}): RoteiroEntry => ({
-  id, pbh_id: id * 10, position: id, note: "", done: false, done_by: null, added_by: "fab",
+  id, pbh_id: id * 10, position: id, note: "", stay_minutes: 60, done: false, done_by: null, added_by: "fab",
   bloco, date, time, address: "Rua A, 1", neighborhood: "Centro", lat: -19.9, lng: -43.9, ...extra,
 });
 
@@ -67,7 +67,8 @@ describe("editing as a member", () => {
   it("checks an entry off", async () => {
     const calls = stubApi({ ...common, ...loggedIn, "PATCH /api/roteiros/abc/entries/1": { status: 204 } });
     renderApp();
-    const row = (await screen.findByText("Bloco da Manhã")).closest("[data-entry-id]") as HTMLElement;
+    await screen.findByLabelText("Anotação de Bloco da Manhã");
+    const row = document.querySelector('[data-entry-id="1"]') as HTMLElement;
     await userEvent.click(within(row).getByRole("checkbox"));
     await waitFor(() => expect(calls.some((c) => c.key === "PATCH /api/roteiros/abc/entries/1")).toBe(true));
     expect(JSON.parse(calls.find((c) => c.key === "PATCH /api/roteiros/abc/entries/1")!.init!.body as string)).toEqual({ done: true });
@@ -86,7 +87,7 @@ describe("editing as a member", () => {
   it("moves an entry within its day and not across days", async () => {
     const calls = stubApi({ ...common, ...loggedIn, "PUT /api/roteiros/abc/order": { status: 204 } });
     renderApp();
-    await screen.findByText("Bloco da Manhã");
+    await screen.findByLabelText("Anotação de Bloco da Manhã");
     expect(screen.getByRole("button", { name: "Subir Bloco da Manhã" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Descer Bloco da Tarde" })).toBeDisabled(); // next one is another day
     await userEvent.click(screen.getByRole("button", { name: "Descer Bloco da Manhã" }));
@@ -97,7 +98,7 @@ describe("editing as a member", () => {
   it("removes an entry", async () => {
     const calls = stubApi({ ...common, ...loggedIn, "DELETE /api/roteiros/abc/entries/2": { status: 204 } });
     renderApp();
-    await screen.findByText("Bloco da Tarde");
+    await screen.findByLabelText("Anotação de Bloco da Tarde");
     await userEvent.click(screen.getByRole("button", { name: "Remover Bloco da Tarde" }));
     await waitFor(() => expect(calls.some((c) => c.key === "DELETE /api/roteiros/abc/entries/2")).toBe(true));
   });
@@ -112,6 +113,107 @@ describe("editing as a member", () => {
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(calls.some((c) => c.key === "PATCH /api/roteiros/abc")).toBe(true));
     expect(JSON.parse(calls.find((c) => c.key === "PATCH /api/roteiros/abc")!.init!.body as string)).toEqual({ title: "Sábado de bloco" });
+  });
+});
+
+// Coordinates about 1.1 km apart (0.01 degree of latitude), so the walk is about 19 minutes.
+const FAR = { lat: -19.91, lng: -43.9 };
+
+describe("next stop", () => {
+  it("shows the first pending stop with a way to get there and a quick check-off", async () => {
+    const calls = stubApi({ ...common, ...loggedIn, "PATCH /api/roteiros/abc/entries/1": { status: 204 } });
+    renderApp();
+    const card = await screen.findByRole("region", { name: "Próxima parada" });
+    expect(within(card).getByRole("heading", { name: "Bloco da Manhã" })).toBeInTheDocument(); // the first not done
+    expect(within(card).getByRole("link", { name: "Como chegar" })).toHaveAttribute("href", expect.stringContaining("destination=-19.9,-43.9"));
+
+    await userEvent.click(within(card).getByRole("button", { name: "Já fui" }));
+    await waitFor(() => expect(calls.some((c) => c.key === "PATCH /api/roteiros/abc/entries/1")).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.key === "PATCH /api/roteiros/abc/entries/1")!.init!.body as string)).toEqual({ done: true });
+  });
+
+  it("skips what is done and says so when everything is", async () => {
+    const allDone = { ...ROTEIRO, entries: ROTEIRO.entries.map((e) => ({ ...e, done: true })) };
+    stubApi({ ...common, ...loggedIn, "GET /api/roteiros/abc": { body: allDone } });
+    renderApp();
+    expect(await screen.findByText(/Tudo feito neste roteiro/)).toBeInTheDocument();
+  });
+
+  it("hides the quick check-off from visitors", async () => {
+    stubApi({ ...common, ...loggedOut });
+    renderApp();
+    const card = await screen.findByRole("region", { name: "Próxima parada" });
+    expect(within(card).queryByRole("button", { name: "Já fui" })).not.toBeInTheDocument();
+  });
+
+  it("asks for the location only when pressed, then shows distance and walk as an estimate", async () => {
+    const getCurrentPosition = vi.fn((ok: PositionCallback) => ok({ coords: { latitude: FAR.lat, longitude: FAR.lng } } as GeolocationPosition));
+    vi.stubGlobal("navigator", { ...navigator, geolocation: { getCurrentPosition } });
+    stubApi({ ...common, ...loggedOut });
+    renderApp();
+    const card = await screen.findByRole("region", { name: "Próxima parada" });
+    expect(getCurrentPosition).not.toHaveBeenCalled(); // never on page load
+
+    await userEvent.click(within(card).getByRole("button", { name: "Usar minha localização" }));
+    expect(await within(card).findByText(/A 1,1 km de você · ~19 min a pé/)).toBeInTheDocument();
+    expect(within(card).getByText("estimativa")).toBeInTheDocument();
+  });
+
+  it("explains a refused location permission", async () => {
+    const getCurrentPosition = vi.fn((_ok: PositionCallback, fail: PositionErrorCallback) => fail({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError));
+    vi.stubGlobal("navigator", { ...navigator, geolocation: { getCurrentPosition } });
+    stubApi({ ...common, ...loggedOut });
+    renderApp();
+    const card = await screen.findByRole("region", { name: "Próxima parada" });
+    await userEvent.click(within(card).getByRole("button", { name: "Usar minha localização" }));
+    expect(await within(card).findByText(/Sem permissão/)).toBeInTheDocument();
+  });
+});
+
+describe("travel between stops", () => {
+  const withEntries = (entries: RoteiroEntry[]) => stubApi({ ...common, ...loggedOut, "GET /api/roteiros/abc": { body: { ...ROTEIRO, entries } } });
+
+  it("shows the walk between two stops of the same day", async () => {
+    withEntries([entry(1, "A", "2026-02-14", "10:00"), entry(2, "B", "2026-02-14", "16:00", { lat: FAR.lat, lng: FAR.lng })]);
+    renderApp();
+    expect(await screen.findByText(/1,1 km · ~19 min a pé/)).toBeInTheDocument();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument(); // plenty of time, no warning
+  });
+
+  it("warns when there is not enough time, using the stay time of the first stop", async () => {
+    withEntries([entry(1, "A", "2026-02-14", "10:00", { stay_minutes: 60 }), entry(2, "B", "2026-02-14", "11:10", { lat: FAR.lat, lng: FAR.lng })]);
+    renderApp();
+    expect(await screen.findByRole("note")).toHaveTextContent("Não dá tempo: chega por volta das 11:19 e o bloco começa às 11:10");
+  });
+
+  it("warns when it is tight", async () => {
+    withEntries([entry(1, "A", "2026-02-14", "10:00"), entry(2, "B", "2026-02-14", "11:25", { lat: FAR.lat, lng: FAR.lng })]);
+    renderApp();
+    expect(await screen.findByRole("note")).toHaveTextContent("Em cima da hora");
+  });
+
+  it("shows nothing between stops on different days", async () => {
+    withEntries([entry(1, "A", "2026-02-14", "10:00"), entry(2, "B", "2026-02-15", "10:00", { lat: FAR.lat, lng: FAR.lng })]);
+    renderApp();
+    await screen.findByRole("region", { name: "Próxima parada" }); // the page has loaded
+    expect(screen.queryByText(/a pé/)).not.toBeInTheDocument();
+  });
+});
+
+describe("stay time", () => {
+  it("changes how long the group stays at a bloco", async () => {
+    const calls = stubApi({ ...common, ...loggedIn, "PATCH /api/roteiros/abc/entries/1": { status: 204 } });
+    renderApp();
+    await userEvent.selectOptions(await screen.findByLabelText("Tempo em Bloco da Manhã"), "120");
+    await waitFor(() => expect(calls.some((c) => c.key === "PATCH /api/roteiros/abc/entries/1")).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.key === "PATCH /api/roteiros/abc/entries/1")!.init!.body as string)).toEqual({ stay_minutes: 120 });
+  });
+
+  it("is not editable by visitors", async () => {
+    stubApi({ ...common, ...loggedOut });
+    renderApp();
+    await screen.findByRole("region", { name: "Próxima parada" });
+    expect(screen.queryByLabelText("Tempo em Bloco da Manhã")).not.toBeInTheDocument();
   });
 });
 

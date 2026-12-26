@@ -1,5 +1,7 @@
 # 7. Next stop and travel time
 
+Status: built with the straight-line estimate (distance x 1.3 at 4.5 km/h, always labelled "estimativa"). The Google Routes API part is **not built**: the owner's Google key has no billing enabled, and the app no longer uses Google Maps. If real walking routes are wanted later, `frontend/src/lib/travel.ts` is the one place to swap, and the Routes API plan (server-side key, cache per pair, monthly budget guard) stays valid. The stay time per entry (default 60 min, editable) is built, but was never confirmed by the owner after the spike showed PBH has no end times.
+
 The day-of flow.
 
 ## Scope
