@@ -1,41 +1,4 @@
-import pytest
-from conftest import feature
-from fastapi.testclient import TestClient
-
-from pied_piper.main import build_app
-
-PASSWORD = "correct-horse"
-
-
-@pytest.fixture
-def client(settings):
-    with TestClient(build_app(settings)) as client:
-        yield client
-
-
-def store(client):
-    return client.app.state.system.get_component("accounts")
-
-
-def run(client, coroutine_function, *args, **kwargs):
-    """Call an async method of the running app from the test."""
-    return client.portal.call(lambda: coroutine_function(*args, **kwargs))
-
-
-def login(client, username, password=PASSWORD):
-    return client.post("/auth/login", json={"email": username, "password": password})
-
-
-def bearer(client, username, password=PASSWORD):
-    response = login(client, username, password)
-    assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
-
-
-@pytest.fixture
-def admin(client):
-    run(client, store(client).create_account, "fab", PASSWORD, is_admin=True)
-    return bearer(client, "fab")
+from conftest import PASSWORD, bearer, feature, login, run, store
 
 
 def new_invite(client, admin):

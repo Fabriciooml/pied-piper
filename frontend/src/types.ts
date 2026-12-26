@@ -52,3 +52,40 @@ export interface PullResult {
   desfile_count: number;
   unchanged: boolean;
 }
+
+export interface RoteiroEntry {
+  id: number; // the entry in this Roteiro
+  pbh_id: number; // the Desfile
+  position: number;
+  note: string;
+  done: boolean;
+  done_by: string | null;
+  added_by: string;
+  // Null when the Desfile is no longer in the programação.
+  bloco: string | null;
+  date: string | null;
+  time: string | null;
+  address: string | null;
+  neighborhood: string | null;
+  lat: number | null;
+  lng: number | null;
+}
+
+export interface Roteiro {
+  id: string;
+  title: string;
+  edition_year: number;
+  created_by: string;
+  updated_by: string;
+  updated_at: string;
+  entries: RoteiroEntry[];
+}
+
+export interface RoteiroSummary {
+  id: string;
+  title: string;
+  edition_year: number;
+  updated_by: string;
+  updated_at: string;
+  entry_count: number;
+}

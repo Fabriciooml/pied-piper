@@ -12,9 +12,10 @@ interface Props {
   onLogin: () => void;
   onLogout: () => void;
   onAdmin: () => void;
+  onRoteiros: () => void;
 }
 
-export function Header({ edition, theme, onToggleTheme, user, onLogin, onLogout, onAdmin }: Props) {
+export function Header({ edition, theme, onToggleTheme, user, onLogin, onLogout, onAdmin, onRoteiros }: Props) {
   const nextLabel = themes[(themes.findIndex((t) => t.id === theme) + 1) % themes.length].label;
   return (
     <header className={styles.header}>
@@ -30,6 +31,7 @@ export function Header({ edition, theme, onToggleTheme, user, onLogin, onLogout,
         </button>
         {user ? (
           <>
+            <button className={styles.theme} onClick={onRoteiros}>Roteiros</button>
             {user.is_admin && <button className={styles.theme} onClick={onAdmin}>Admin</button>}
             <button className={styles.theme} onClick={onLogout} aria-label={`Sair (${user.username})`}>Sair</button>
           </>

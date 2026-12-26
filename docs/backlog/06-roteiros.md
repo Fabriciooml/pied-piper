@@ -1,5 +1,7 @@
 # 6. Roteiros (MVP)
 
+Status: built and tested (backend 42 tests, frontend 37, and a live run with two accounts and a logged-out visitor). No new cluster settings are needed, so deploying is just pushing this repo.
+
 The core value: a shared itinerary.
 
 ## Scope

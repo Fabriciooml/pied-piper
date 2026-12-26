@@ -1,5 +1,3 @@
-import type { Desfile } from "../types";
-
-/** Google Maps link that opens navigation to a Desfile's Concentração. */
-export const directionsUrl = (d: Desfile) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}`;
+/** Google Maps link that opens navigation to a point (a Desfile's Concentração). */
+export const directionsUrl = (point: { lat: number; lng: number }) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${point.lat},${point.lng}`;

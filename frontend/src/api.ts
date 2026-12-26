@@ -1,4 +1,4 @@
-import type { AccountRow, Desfile, Edition, InviteCreated, Me, PullResult, SnapshotRow } from "./types";
+import type { AccountRow, Desfile, Edition, InviteCreated, Me, PullResult, Roteiro, RoteiroSummary, SnapshotRow } from "./types";
 
 /** The login token lives in memory only. The long-lived refresh token is an httpOnly cookie. */
 let accessToken: string | null = null;
@@ -49,6 +49,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
+const send_ = <T>(method: string, path: string, body?: unknown) =>
+  request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+
 export const api = {
   desfiles: () => request<Desfile[]>("/api/desfiles"),
   edition: () => request<Edition>("/api/edition"),
@@ -68,6 +71,19 @@ export const api = {
   async logout(): Promise<void> {
     await fetch("/auth/logout", { method: "POST" });
     accessToken = null;
+  },
+
+  roteiros: {
+    list: () => request<RoteiroSummary[]>("/api/roteiros"),
+    get: (id: string) => request<Roteiro>(`/api/roteiros/${id}`),
+    create: (title: string) => post<Roteiro>("/api/roteiros", { title }),
+    rename: (id: string, title: string) => send_<void>("PATCH", `/api/roteiros/${id}`, { title }),
+    remove: (id: string) => send_<void>("DELETE", `/api/roteiros/${id}`),
+    addEntry: (id: string, pbhId: number) => post<Roteiro>(`/api/roteiros/${id}/entries`, { pbh_id: pbhId }),
+    changeEntry: (id: string, entryId: number, change: { note?: string; done?: boolean }) =>
+      send_<void>("PATCH", `/api/roteiros/${id}/entries/${entryId}`, change),
+    removeEntry: (id: string, entryId: number) => send_<void>("DELETE", `/api/roteiros/${id}/entries/${entryId}`),
+    reorder: (id: string, entryIds: number[]) => send_<void>("PUT", `/api/roteiros/${id}/order`, { entry_ids: entryIds }),
   },
 
   invite: {

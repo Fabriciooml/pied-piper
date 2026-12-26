@@ -56,6 +56,7 @@ export function MainPage({ navigate, theme, onToggleTheme }: Props) {
           onLogin={() => navigate("/entrar")}
           onLogout={logout}
           onAdmin={() => navigate("/admin")}
+          onRoteiros={() => navigate("/roteiros")}
         />
         <StaleNotice edition={edition} />
         {days.length > 0 && day && <DayStrip days={days} selected={day} onSelect={selectDay} />}
@@ -71,7 +72,7 @@ export function MainPage({ navigate, theme, onToggleTheme }: Props) {
           </div>
           <div className={styles.listArea}>
             <DesfileList groups={groups} selectedId={selectedId} onSelect={setSelectedId} />
-            {selected && <DesfileDetail desfile={selected} onClose={() => setSelectedId(null)} />}
+            {selected && <DesfileDetail desfile={selected} onClose={() => setSelectedId(null)} user={user} navigate={navigate} />}
           </div>
         </div>
       )}

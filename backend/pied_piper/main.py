@@ -17,6 +17,8 @@ from pied_piper.edition import EditionInfo
 from pied_piper.importer import Importer
 from pied_piper.migrations import Migrations
 from pied_piper.ratelimit import LoginRateLimit
+from pied_piper.roteiros import Roteiros
+from pied_piper.roteiros_api import RoteirosApi
 from pied_piper.scheduler import ImportScheduler
 from pied_piper.settings import Settings, load_settings
 
@@ -45,6 +47,8 @@ def build_system(settings: Settings, *, with_scheduler: bool = True) -> System:
             {"user_store": "accounts", "token_store": "accounts", "config": "auth_config"}
         ),
         "accounts_api": AccountsApi(settings).using(["accounts", "importer", "database"]),
+        "roteiros": Roteiros().using(["database", "migrations"]),
+        "roteiros_api": RoteirosApi(settings).using(["roteiros"]),
         "desfiles": Desfiles().using(["database", "migrations"]),
         "edition": EditionInfo(settings).using(["database", "migrations"]),
     }
