@@ -15,9 +15,10 @@ from pied_piper.auth_config import AuthConfig
 from pied_piper.desfiles import Desfiles
 from pied_piper.duplicates import Duplicates
 from pied_piper.edition import EditionInfo
+from pied_piper.hardening import HidePrivatePaths, SecurityHeaders
 from pied_piper.importer import Importer
 from pied_piper.migrations import Migrations
-from pied_piper.ratelimit import LoginRateLimit
+from pied_piper.ratelimit import RateLimit, default_rules
 from pied_piper.roteiros import Roteiros
 from pied_piper.roteiros_api import RoteirosApi
 from pied_piper.scheduler import ImportScheduler
@@ -69,14 +70,18 @@ def build_app(settings: Settings | None = None) -> FastAPI:
 
     def configure(app: FastAPI) -> None:
         system.get_component("metrics").instrument(app)  # HTTP metrics on /metrics
-        app.add_middleware(LoginRateLimit)
+        # The last one added is the outermost: headers go on everything, including the 404s and 429s below.
+        app.add_middleware(RateLimit, rules=default_rules(settings.write_limit_per_minute))
+        app.add_middleware(HidePrivatePaths, public_hosts=settings.public_hosts)
+        app.add_middleware(SecurityHeaders)
         # Mounted last so the API and /metrics win. Skipped when the frontend is not built.
         if settings.static_dir.is_dir():
             app.mount(
                 "/", SinglePageFiles(directory=settings.static_dir, html=True), name="frontend"
             )
 
-    return create_app(system, configure=configure, title="Pied Piper")
+    docs = {} if settings.api_docs else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    return create_app(system, configure=configure, title="Pied Piper", **docs)
 
 
 app = build_app()

@@ -74,6 +74,9 @@ def settings(database_url, tmp_path, write_source):
         jwt_secret="test-secret-test-secret-test-secret-123",
         cookie_secure=False,  # the test client talks plain http
         invite_days=7,
+        public_hosts=("carnaval.example.org",),
+        write_limit_per_minute=120,
+        api_docs=False,
         static_dir=Path("does-not-exist"),
     )
 

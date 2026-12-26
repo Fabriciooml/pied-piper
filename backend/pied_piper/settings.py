@@ -31,6 +31,12 @@ class Settings:
     # The refresh cookie is Secure (HTTPS only). Turn off only for plain-http local development.
     cookie_secure: bool
     invite_days: int
+    # Hostnames that face the internet. The Admin tools and /metrics answer 404 on them.
+    public_hosts: tuple[str, ...]
+    # Most changes (POST, PUT, PATCH, DELETE) one client address may make per minute.
+    write_limit_per_minute: int
+    # Serve the interactive API docs (/docs). Off by default: they help an attacker more than a visitor.
+    api_docs: bool
     # Built frontend. When the folder is missing (backend-only dev) the API still works.
     static_dir: Path
 
@@ -55,5 +61,10 @@ def load_settings() -> Settings:
         jwt_secret=env("JWT_SECRET_KEY", ""),
         cookie_secure=env("COOKIE_SECURE", "true").lower() == "true",
         invite_days=int(env("INVITE_DAYS", "7")),
+        public_hosts=tuple(
+            h.strip().lower() for h in env("PUBLIC_HOSTS", "").split(",") if h.strip()
+        ),
+        write_limit_per_minute=int(env("WRITE_LIMIT_PER_MINUTE", "120")),
+        api_docs=env("API_DOCS", "false").lower() == "true",
         static_dir=Path(env("STATIC_DIR", REPO_ROOT / "frontend/dist")),
     )
