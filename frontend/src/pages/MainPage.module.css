@@ -11,3 +11,4 @@
   .mapArea { flex: 1; height: auto; border-block: 0; border-left: var(--bar-width) solid var(--ink); }
   .listArea { flex: none; width: 400px; }
 }
+.clearButton { background: none; border: 0; padding: 0; text-decoration: underline; color: var(--ink); font: inherit; font-weight: 800; }

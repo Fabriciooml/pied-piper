@@ -5,10 +5,14 @@ export interface DayCount {
   count: number;
 }
 
-/** Every date that has Desfiles, in order, with how many. */
-export function daysWithCounts(desfiles: Desfile[]): DayCount[] {
+/**
+ * Every date that has Desfiles, in order, with how many. When `matching` is given, the
+ * counts are of those Desfiles only, but every day stays listed (with 0 when none match).
+ */
+export function daysWithCounts(desfiles: Desfile[], matching: Desfile[] = desfiles): DayCount[] {
   const counts = new Map<string, number>();
-  for (const d of desfiles) counts.set(d.date, (counts.get(d.date) ?? 0) + 1);
+  for (const d of desfiles) counts.set(d.date, 0);
+  for (const d of matching) counts.set(d.date, (counts.get(d.date) ?? 0) + 1);
   return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, count]) => ({ date, count }));
 }
 
