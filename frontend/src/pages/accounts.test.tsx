@@ -16,6 +16,17 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
 });
 
+describe("theme", () => {
+  it("is applied on pages other than the main one, so their colors exist", async () => {
+    document.documentElement.removeAttribute("data-theme");
+    history.replaceState(null, "", "/convite/abc123");
+    stubApi({ ...base, "POST /auth/refresh": { status: 401 }, "GET /api/invites/abc123": { body: { valid: true } } });
+    renderApp();
+    await screen.findByLabelText("Usuário");
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
+});
+
 describe("login", () => {
   it("logs in and goes back to the map showing the user's options", async () => {
     history.replaceState(null, "", "/entrar");

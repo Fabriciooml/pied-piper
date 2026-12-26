@@ -8,15 +8,20 @@ import { MapView } from "../components/MapView";
 import { StaleNotice } from "../components/StaleNotice";
 import { useDesfiles, useEdition } from "../hooks/useDesfiles";
 import { useAuth } from "../hooks/useAuth";
-import { useTheme } from "../hooks/useTheme";
 import { useUrlParam } from "../hooks/useUrlParam";
+import type { ThemeId } from "../theme/themes";
 import { daysWithCounts, groupByHour, pickInitialDay } from "../lib/group";
 
 const todayIso = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 
-export function MainPage({ navigate }: { navigate: (path: string) => void }) {
+interface Props {
+  navigate: (path: string) => void;
+  theme: ThemeId;
+  onToggleTheme: () => void;
+}
+
+export function MainPage({ navigate, theme, onToggleTheme }: Props) {
   const { user, logout } = useAuth();
-  const { theme, next } = useTheme();
   const { data: desfiles, error, isPending } = useDesfiles();
   const { data: edition } = useEdition();
   const [dayParam, setDayParam] = useUrlParam("day");
@@ -46,7 +51,7 @@ export function MainPage({ navigate }: { navigate: (path: string) => void }) {
         <Header
           edition={edition}
           theme={theme}
-          onToggleTheme={next}
+          onToggleTheme={onToggleTheme}
           user={user}
           onLogin={() => navigate("/entrar")}
           onLogout={logout}
