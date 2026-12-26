@@ -1,0 +1,14 @@
+# Development database only. Production uses the shared Postgres in the homelab.
+services:
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: pied_piper
+    volumes:
+      - pied_piper_db:/var/lib/postgresql/data
+volumes:
+  pied_piper_db:

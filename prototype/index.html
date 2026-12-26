@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE (throwaway): three structurally different browse UIs for Carnaval BH, on real 2026 PBH data.
+     Run: python3 -m http.server -d prototype 8080  -> http://localhost:8080/?variant=A  (B, C)
+     Question: what should the browse experience be built around: time (A), the list (B) or place (C)?
+     Map tiles are free CARTO tiles for the prototype only; the real app uses Google Maps. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE · Carnaval BH</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme=light]{--bg:#FBFAF8;--panel:#F0EEEA;--ink:#17141F;--muted:#625C6B;--rule:#DAD6CF;--accent:#C8102E;--on-accent:#fff;--warn:#8A4B00;--warn-bg:#FFF1CC;--shade:rgba(23,20,31,.18)}
+[data-theme=dark]{--bg:#0F0D14;--panel:#1B1823;--ink:#F3F0F7;--muted:#A29BB0;--rule:#2D2938;--accent:#FF5A47;--on-accent:#0F0D14;--warn:#FFD98A;--warn-bg:#3A2A10;--shade:rgba(0,0,0,.5)}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:16px/1.35 "Atkinson Hyperlegible Next",system-ui,sans-serif;background:#8d8a94;color:var(--ink);}
+[data-theme=dark] body{background:#050408}
+#app{position:relative;width:min(430px,100vw);height:calc(100dvh - 64px);margin:0 auto;background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
+@media (max-width:480px){#app{height:calc(100dvh - 56px)}}
+.mapbox{position:relative;flex:1;min-height:0}.mapbox .leaflet-container{position:absolute;inset:0;background:var(--panel);font:inherit}
+.leaflet-control-attribution{font-size:10px!important}
+[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.7)}
+.leaflet-tile-pane{filter:saturate(.55) contrast(.95)}
+button{font:inherit;color:inherit;cursor:pointer}
+.row{display:flex;align-items:center}
+.wm{font-weight:800;font-size:20px;letter-spacing:-.01em}
+.note{font-size:12px;font-weight:600;padding:2px 7px;border:1.5px dashed var(--muted);border-radius:4px;color:var(--muted);white-space:nowrap}
+.days{display:flex;gap:6px;overflow-x:auto;padding:2px 14px 8px;scrollbar-width:none}.days::-webkit-scrollbar{display:none}
+.d{flex:none;min-width:52px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--rule);background:var(--bg);text-align:center;line-height:1.1}
+.d small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.d b{font-size:20px}
+.d i{display:block;font-style:normal;font-size:11px;color:var(--muted)}
+.d.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}.d.on small,.d.on i{color:inherit;opacity:.8}
+.d.big{border-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:800}
+.btn.acc{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.btn.off{background:transparent;color:var(--ink)}
+.pill{position:absolute;right:12px;top:128px;z-index:500;background:var(--bg);border:2px solid var(--ink);border-radius:20px;padding:6px 12px;font-weight:800;font-size:14px}
+/* variant A */
+.A .top{position:absolute;left:0;right:0;top:0;z-index:500;background:linear-gradient(var(--bg) 70%,transparent);padding-top:10px}
+.A .top .row{justify-content:space-between;padding:0 14px 8px}
+.A .scrub{position:absolute;left:0;right:0;bottom:0;z-index:500;background:var(--bg);border-top:2px solid var(--ink);padding:10px 14px 16px}
+.A .big{font-size:44px;font-weight:800;line-height:1}
+.A .hist{display:flex;align-items:flex-end;gap:2px;height:44px;margin:8px 0 2px}
+.A .hist i{flex:1;background:var(--rule);min-height:2px;border-radius:2px 2px 0 0}.A .hist i.in{background:var(--accent)}
+.A input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
+.A .ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.A .card{position:absolute;left:12px;right:12px;bottom:168px;z-index:600;background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:12px 14px;box-shadow:0 6px 20px var(--shade)}
+.A .card h3{margin:0 0 2px;font-size:19px;line-height:1.15}.A .card .m{color:var(--muted);font-size:14px}
+/* variant B */
+.B .head{padding:10px 14px 4px}.B .head .row{justify-content:space-between}
+.B .mapbox{flex:none;height:190px;border-block:2px solid var(--ink)}
+.B .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 14px;scrollbar-width:none}.B .chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:6px 12px;border-radius:16px;border:1.5px solid var(--rule);background:var(--bg);font-size:14px;font-weight:600}.chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.B .list{flex:1;overflow:auto;border-top:1px solid var(--rule)}
+.B .hh{position:sticky;top:0;background:var(--panel);padding:4px 14px;font-weight:800;font-size:13px;letter-spacing:.06em;z-index:2;border-bottom:1px solid var(--rule)}
+.B .it{display:grid;grid-template-columns:62px 1fr 44px;gap:4px;align-items:center;padding:8px 8px 8px 14px;border-bottom:1px solid var(--rule);min-height:60px}
+.B .it .t{font-size:20px;font-weight:800}.B .it b{display:block;font-size:16px;line-height:1.2}.B .it span{font-size:13px;color:var(--muted)}
+.B .it.sel{background:var(--panel);box-shadow:inset 4px 0 0 var(--accent)}
+.add{width:40px;height:40px;border-radius:50%;border:2px solid var(--ink);background:transparent;font-size:22px;font-weight:800;display:grid;place-items:center}.add.in{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+/* variant C */
+.C .head{padding:12px 14px 6px}.C h2{margin:8px 0 2px;font-size:28px;line-height:1.05;letter-spacing:-.01em}
+.C .search{margin:8px 14px;padding:12px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--panel);width:calc(100% - 28px);font:inherit;color:var(--ink)}
+.C .hoods{flex:1;overflow:auto;padding:0 14px 14px}
+.C .hd{display:grid;grid-template-columns:1fr 36px;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:10px 0}
+.C .hd b{display:block;font-size:17px}.C .bar{height:8px;border-radius:4px;background:var(--accent);margin-top:5px}.C .hd em{font-style:normal;font-weight:800;font-size:20px;text-align:right}
+.C .back{background:none;border:0;font-weight:800;padding:8px 14px;text-align:left}
+.C .tl{flex:1;overflow:auto}
+.C .it{display:grid;grid-template-columns:62px 1fr 44px;gap:4px;align-items:center;padding:8px 8px 8px 14px;border-bottom:1px solid var(--rule)}
+.C .it .t{font-size:20px;font-weight:800}.C .it b{display:block;line-height:1.2}.C .it span{font-size:13px;color:var(--muted)}
+.C .mapbox{flex:none;height:230px;border-block:2px solid var(--ink)}
+/* switcher */
+#sw{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:6px;background:#111;color:#fff;border-radius:24px;padding:6px 8px;box-shadow:0 4px 16px rgba(0,0,0,.4);font:700 14px system-ui}
+#sw button{width:36px;height:36px;border-radius:18px;border:0;background:#333;color:#fff;font-size:18px}
+#sw span{padding:0 8px;min-width:190px;text-align:center}
+#sw .th{width:auto;padding:0 12px;font-size:13px}
+.pin{border-radius:50%;border:2px solid var(--bg);background:var(--accent)}
+</style></head><body>
+<div id="app"></div>
+<div id="sw"><button id="pv" aria-label="Anterior">←</button><span id="lb"></span><button id="nx" aria-label="Próxima">→</button><button class="th" id="th">Tema</button></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data.js"></script>
+<script>
+const NAMES={A:'Relógio (hora primeiro)',B:'Agenda (lista primeiro)',C:'Bairros (lugar primeiro)'};
+const KEYS=Object.keys(NAMES);
+const S={day:'2026-02-14',t:16,sel:null,hood:null,rot:new Set(),view:'index'};
+const $=s=>document.querySelector(s);
+const days=[...new Set(DATA.map(d=>d.date))];
+const wd=d=>new Intl.DateTimeFormat('pt-BR',{weekday:'short'}).format(new Date(d+'T12:00')).replace('.','');
+const dd=d=>d.slice(8);const mon=d=>d.slice(5,7)==='01'?'jan':'fev';
+const minutes=t=>+t.slice(0,2)*60+ +t.slice(3,5);
+const onDay=()=>DATA.filter(d=>d.date===S.day);
+const theme=()=>document.documentElement.dataset.theme;
+let map,layer,markers={};
+function variant(){const v=new URLSearchParams(location.search).get('variant')||'A';return KEYS.includes(v)?v:'A'}
+function setVariant(v){const u=new URL(location);u.searchParams.set('variant',v);history.replaceState(null,'',u);S.sel=null;S.hood=null;S.view='index';render()}
+function dayStrip(){return `<div class="days">${days.map(d=>{const n=DATA.filter(x=>x.date===d).length;return `<button class="d ${d===S.day?'on':''} ${d>='2026-02-14'&&d<='2026-02-17'?'big':''}" data-day="${d}"><small>${wd(d)}</small><b>${dd(d)}</b><i>${n}</i></button>`}).join('')}</div>`}
+function bindDays(){const on=document.querySelector('.d.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{S.day=b.dataset.day;S.sel=null;S.hood=null;S.view='index';render()})}
+function mk(el,items,onPick,fit=true){
+  if(map){map.remove();map=null}
+  map=L.map(el,{zoomControl:false,attributionControl:true}).setView([-19.92,-43.94],12);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap (protótipo)'}).addTo(map);
+  layer=L.layerGroup().addTo(map);markers={};
+  items.forEach(d=>{const m=L.circleMarker([d.lat,d.lng],{radius:d.id===S.sel?11:7,weight:2,color:getComputedStyle(document.body).getPropertyValue('--bg')||'#fff',fillColor:getComputedStyle(document.body).getPropertyValue(d.id===S.sel?'--ink':'--accent'),fillOpacity:1}).addTo(layer);
+    m.on('click',()=>onPick(d.id));markers[d.id]=m});
+  if(fit&&items.length){map.fitBounds(L.latLngBounds(items.map(d=>[d.lat,d.lng])),{padding:[24,24],maxZoom:15})}
+  setTimeout(()=>map.invalidateSize(),0)
+}
+const addBtn=d=>`<button class="add ${S.rot.has(d.id)?'in':''}" data-add="${d.id}" aria-label="Adicionar ao roteiro">${S.rot.has(d.id)?'✓':'+'}</button>`;
+function bindAdd(){document.querySelectorAll('[data-add]').forEach(b=>b.onclick=e=>{e.stopPropagation();const id=+b.dataset.add;S.rot.has(id)?S.rot.delete(id):S.rot.add(id);render(true)})}
+const fmt=h=>String(Math.floor(h)).padStart(2,'0')+':'+(h%1?'30':'00');
+
+/* ---------- Variant A: time scrubber over a full-bleed map ---------- */
+function A(){
+  const items=onDay(),lo=S.t*60-30,hi=S.t*60+60;
+  const vis=items.filter(d=>{const m=minutes(d.time);return m>=lo&&m<hi});
+  const bins=Array.from({length:36},(_,i)=>6*60+i*30);
+  const cnt=bins.map(b=>items.filter(d=>{const m=minutes(d.time);return m>=b&&m<b+30}).length),mx=Math.max(1,...cnt);
+  const sel=items.find(d=>d.id===S.sel);
+  $('#app').innerHTML=`<div class="A" style="display:contents">
+   <div class="top"><div class="row"><span class="wm">Carnaval BH</span><span class="note">2026 · provisório</span></div>${dayStrip()}</div>
+   <div class="mapbox" id="mb"></div>
+   <div class="pill">${vis.length} blocos</div>
+   ${sel?`<div class="card"><h3>${sel.name}</h3><div class="m">${sel.time} · ${sel.addr}${sel.hood?' · '+sel.hood:''}</div><div class="row" style="gap:8px;margin-top:10px"><button class="btn acc" data-add="${sel.id}" style="flex:1">${S.rot.has(sel.id)?'No roteiro ✓':'+ Roteiro'}</button><button class="btn off" id="x">Fechar</button></div></div>`:''}
+   <div class="scrub"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><div style="font-size:12px;color:var(--muted);font-weight:600">COMEÇAM ENTRE</div><div class="big">${fmt(S.t-.5)}–${fmt(S.t+1)}</div></div><div style="text-align:right;font-size:13px;color:var(--muted)">arraste a hora</div></div>
+   <div class="hist">${cnt.map((c,i)=>`<i class="${bins[i]>=lo-29&&bins[i]<hi?'in':''}" style="height:${Math.max(6,c/mx*100)}%"></i>`).join('')}</div>
+   <input type="range" id="rg" min="6" max="23.5" step="0.5" value="${S.t}"><div class="ticks"><span>06h</span><span>12h</span><span>18h</span><span>24h</span></div></div></div>`;
+  bindDays();bindAdd();
+  mk('mb',vis,id=>{S.sel=id;render(true)},!sel||!vis.includes(sel));
+  if(sel){map.setView([sel.lat,sel.lng],Math.max(map.getZoom(),15))}
+  $('#rg').oninput=e=>{S.t=+e.target.value;S.sel=null;render(true,'rg')};
+  const x=$('#x');if(x)x.onclick=()=>{S.sel=null;render(true)}
+}
+
+/* ---------- Variant B: agenda list, map strip follows the list ---------- */
+function B(){
+  const items=onDay(),hoods=Object.entries(items.reduce((a,d)=>(a[d.hood]=(a[d.hood]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]).slice(0,8).map(e=>e[0]).filter(Boolean);
+  const vis=S.hood?items.filter(d=>d.hood===S.hood):items;
+  const groups=vis.reduce((a,d)=>{const h=d.time.slice(0,2)+'h';(a[h]=a[h]||[]).push(d);return a},{});
+  $('#app').innerHTML=`<div class="B" style="display:contents"><div class="head"><div class="row"><span class="wm">Carnaval BH</span><span class="note">2026 · provisório</span></div></div>${dayStrip()}
+   <div class="mapbox" id="mb"></div>
+   <div class="chips"><button class="chip ${!S.hood?'on':''}" data-h="">Todos · ${items.length}</button>${hoods.map(h=>`<button class="chip ${S.hood===h?'on':''}" data-h="${h}">${h}</button>`).join('')}</div>
+   <div class="list" id="ls">${Object.entries(groups).map(([h,g])=>`<div class="hh">${h}</div>${g.map(d=>`<div class="it ${d.id===S.sel?'sel':''}" data-id="${d.id}"><div class="t">${d.time}</div><div><b>${d.name}</b><span>${d.hood||d.addr}</span></div>${addBtn(d)}</div>`).join('')}`).join('')||'<div style="padding:24px;color:var(--muted)">Nenhum bloco neste filtro.</div>'}</div></div>`;
+  bindDays();bindAdd();
+  document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{S.hood=b.dataset.h||null;S.sel=null;render()});
+  mk('mb',vis,id=>{S.sel=id;render(true,'ls',id)});
+  document.querySelectorAll('.it').forEach(r=>r.onclick=()=>{S.sel=+r.dataset.id;render(true,'ls',S.sel)});
+  const s=vis.find(d=>d.id===S.sel);if(s)map.setView([s.lat,s.lng],15)
+}
+
+/* ---------- Variant C: browse by neighborhood first ---------- */
+function C(){
+  const items=onDay();
+  if(S.view==='index'||!S.hood){
+    const by=Object.entries(items.reduce((a,d)=>(a[d.hood||'Sem bairro']=(a[d.hood||'Sem bairro']||0)+1,a),{})).sort((a,b)=>b[1]-a[1]),mx=by[0]?by[0][1]:1;
+    $('#app').innerHTML=`<div class="C" style="display:contents"><div class="head"><div class="row" style="justify-content:space-between"><span class="wm">Carnaval BH</span><span class="note">2026 · provisório</span></div><h2>Onde vai ser?</h2><div style="color:var(--muted)">${items.length} blocos em ${by.length} bairros</div></div>${dayStrip()}
+     <input class="search" id="q" placeholder="Buscar bairro ou bloco"><div class="hoods" id="hl">${by.map(([h,n])=>`<button class="hd" data-h="${h}"><div><b>${h}</b><div class="bar" style="width:${n/mx*100}%"></div></div><em>${n}</em></button>`).join('')}</div></div>`;
+    bindDays();
+    const q=$('#q');q.oninput=()=>{const v=q.value.toLowerCase();$('#hl').querySelectorAll('.hd').forEach(b=>b.style.display=b.dataset.h.toLowerCase().includes(v)||items.some(d=>d.hood===b.dataset.h&&d.name.toLowerCase().includes(v))?'':'none')};
+    document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{S.hood=b.dataset.h==='Sem bairro'?'':b.dataset.h;S.view='hood';render()})
+  }else{
+    const vis=items.filter(d=>(d.hood||'')=== S.hood);
+    $('#app').innerHTML=`<div class="C" style="display:contents"><button class="back" id="bk">← Todos os bairros</button><div style="padding:0 14px 8px"><h2 style="margin:0">${S.hood||'Sem bairro'}</h2><div style="color:var(--muted)">${wd(S.day)} ${dd(S.day)} · ${vis.length} blocos</div></div>
+     <div class="mapbox" id="mb"></div><div class="tl">${vis.map(d=>`<div class="it" data-id="${d.id}"><div class="t">${d.time}</div><div><b>${d.name}</b><span>${d.addr}</span></div>${addBtn(d)}</div>`).join('')}</div></div>`;
+    bindAdd();$('#bk').onclick=()=>{S.view='index';S.hood=null;render()};
+    mk('mb',vis,id=>{S.sel=id;render(true)});
+    document.querySelectorAll('.it').forEach(r=>r.onclick=()=>{const d=vis.find(x=>x.id===+r.dataset.id);map.setView([d.lat,d.lng],16)})
+  }
+}
+
+function render(keep,focusId,scrollTo){
+  const v=variant(),ls=document.getElementById('ls')?document.getElementById('ls').scrollTop:0,hl=document.getElementById('hl')?document.getElementById('hl').scrollTop:0;
+  ({A,B,C})[v]();
+  $('#lb').textContent=`${v} · ${NAMES[v]}${S.rot.size?' · roteiro '+S.rot.size:''}`;
+  const l=document.getElementById('ls');if(l){l.scrollTop=ls;if(scrollTo){const r=l.querySelector(`[data-id="${scrollTo}"]`);if(r)r.scrollIntoView({block:'nearest'})}}
+  const h2=document.getElementById('hl');if(h2)h2.scrollTop=hl;
+  if(focusId==='rg'){const r=$('#rg');if(r)r.focus()}
+}
+function cycle(d){const i=KEYS.indexOf(variant());setVariant(KEYS[(i+d+KEYS.length)%KEYS.length])}
+$('#pv').onclick=()=>cycle(-1);$('#nx').onclick=()=>cycle(1);
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type!=='range')return;if(e.key==='ArrowLeft')cycle(-1);if(e.key==='ArrowRight')cycle(1)});
+$('#th').onclick=()=>{document.documentElement.dataset.theme=theme()==='dark'?'light':'dark';render()};
+document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+render();
+</script></body></html>

@@ -1,0 +1,12 @@
+[data-theme="dark"] {
+  --bg: #0f0d14;
+  --panel: #1b1823;
+  --ink: #f3f0f7;
+  --muted: #a29bb0;
+  --rule: #2d2938;
+  --accent: #ff5a47;
+  --on-accent: #0f0d14;
+  --warn: #ffd98a;
+  --warn-bg: #3a2a10;
+  --shadow: rgba(0, 0, 0, 0.5);
+}

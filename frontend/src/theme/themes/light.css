@@ -1,0 +1,13 @@
+/* A theme is only a set of color values. Add a theme: copy this file, rename, register in themes.ts. */
+[data-theme="light"] {
+  --bg: #fbfaf8;
+  --panel: #f0eeea;
+  --ink: #17141f;
+  --muted: #625c6b;
+  --rule: #dad6cf;
+  --accent: #c8102e;
+  --on-accent: #ffffff;
+  --warn: #8a4b00;
+  --warn-bg: #fff1cc;
+  --shadow: rgba(23, 20, 31, 0.18);
+}

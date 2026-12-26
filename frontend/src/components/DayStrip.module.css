@@ -1,0 +1,8 @@
+.strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px var(--space-4) var(--space-2); scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.day { flex: none; min-width: 54px; padding: 6px var(--space-2); border-radius: 10px; border: 1.5px solid var(--rule); background: var(--bg); text-align: center; line-height: 1.1; }
+.weekday { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.number { display: block; font-size: 20px; font-weight: 800; }
+.count { display: block; font-size: 11px; color: var(--muted); }
+.selected { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.selected .weekday, .selected .count { color: inherit; opacity: 0.8; }

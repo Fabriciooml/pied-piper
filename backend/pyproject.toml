@@ -1,0 +1,36 @@
+[project]
+name = "pied-piper"
+version = "0.1.0"
+description = "Carnaval BH street-bloco map with shared itineraries"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "python-components>=0.4,<0.5",
+    "fastapi-component>=0.3",
+    "prometheus-component",
+    "postgres-component>=0.1",
+    "httpx>=0.27",
+]
+
+# prometheus-component is not on PyPI yet, so it is installed from GitHub.
+[tool.uv.sources]
+prometheus-component = { git = "https://github.com/lucassant95/prometheus-component" }
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6", "testcontainers[postgres]>=4", "psycopg2-binary>=2.9"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pied_piper"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100

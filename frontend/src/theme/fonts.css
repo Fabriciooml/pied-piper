@@ -1,0 +1,2 @@
+/* Fonts live here only. Components use var(--font-body). Self-host this later (public site). */
+@import url("https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap");

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carnaval BH: alta fidelidade v2 (lambe-lambe)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* ===== Theme tokens. A theme is only this block. Components use semantic tokens only. ===== */
+:root,[data-theme=light]{
+ --bg:#E8E6E1;--surface:#F7F6F2;--ink:#111111;--muted:#555049;--rule:#111111;
+ --red:#C8102E;--on-red:#FFFFFF;--blue:#1F3FBF;--yellow:#F2D100;--on-yellow:#111111;
+ --map-land:#DAD7D0;--map-road:#F7F6F2;--map-water:#B9C8D6;--map-edge:#111111;--frame:#111111;--page:#8c8982}
+[data-theme=dark]{
+ --bg:#101010;--surface:#1C1C1C;--ink:#F2F0EA;--muted:#A19D94;--rule:#F2F0EA;
+ --red:#FF5A47;--on-red:#101010;--blue:#8FA8FF;--yellow:#F2D100;--on-yellow:#101010;
+ --map-land:#1A1A1A;--map-road:#363636;--map-water:#14202B;--map-edge:#F2F0EA;--frame:#F2F0EA;--page:#050505}
+/* ===== Base ===== */
+*{box-sizing:border-box}
+body{margin:0;padding:24px;font:16px/1.35 "Archivo",system-ui,sans-serif;background:var(--page);color:var(--ink)}
+.bar{display:flex;gap:12px;align-items:center;margin-bottom:20px;flex-wrap:wrap;color:#fff}
+.bar h1{font:900 24px "Archivo";font-stretch:70%;text-transform:uppercase;margin:0;flex:1}
+.bar button{font:700 14px "Archivo";text-transform:uppercase;letter-spacing:.06em;padding:10px 16px;min-height:44px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:28px}
+figure{margin:0}figcaption{color:#fff;font:700 13px "Archivo";text-transform:uppercase;letter-spacing:.08em;text-align:center;margin-top:10px}
+.ph{width:360px;height:740px;background:var(--bg);color:var(--ink);border:3px solid var(--frame);position:relative;overflow:hidden;display:flex;flex-direction:column}
+/* type roles */
+.big{font-weight:900;font-stretch:62%;text-transform:uppercase;letter-spacing:-.01em;line-height:.9}
+.cap{font-weight:700;font-stretch:80%;text-transform:uppercase;letter-spacing:.08em;font-size:13px}
+.muted{color:var(--muted)}
+/* masthead + nav */
+.mast{display:flex;align-items:flex-end;justify-content:space-between;padding:12px 14px 8px;border-bottom:3px solid var(--rule)}
+.mast .big{font-size:40px}
+.stamp{display:inline-block;border:2px solid currentColor;padding:2px 7px;font:800 12px "Archivo";font-stretch:80%;text-transform:uppercase;letter-spacing:.1em;transform:rotate(-3deg);background:transparent}
+.stamp.red{color:var(--red)}.stamp.blue{color:var(--blue)}
+.nav{display:flex;border-bottom:3px solid var(--rule)}
+.nav a{flex:1;text-align:center;padding:12px 0;font:800 14px "Archivo";font-stretch:68%;text-transform:uppercase;letter-spacing:.08em;border-right:2px solid var(--rule);min-height:48px}
+.nav a:last-child{border-right:0}.nav a.on{background:var(--ink);color:var(--bg)}
+/* day strip */
+.days{display:flex;border-bottom:2px solid var(--rule)}
+.day{flex:1;padding:6px 0 4px;text-align:center;border-right:2px solid var(--rule);min-height:56px}
+.day:last-child{border-right:0}.day b{display:block;font:900 30px/1 "Archivo";font-stretch:62%}
+.day.on{background:var(--red);color:var(--on-red)}
+/* lineup */
+.scroll{flex:1;overflow:auto}
+.grp{padding:6px 14px;background:var(--ink);color:var(--bg)}
+.line{display:grid;grid-template-columns:112px 1fr 52px;border-bottom:2px solid var(--rule);min-height:76px}
+.line .t{font:900 44px/1 "Archivo";font-stretch:62%;padding:10px 0 0 14px;border-right:2px solid var(--rule);font-variant-numeric:tabular-nums}
+.line .n{padding:10px 10px}
+.line .n b{display:block;font:900 24px/1 "Archivo";font-stretch:62%;text-transform:uppercase}
+.line .n span{font-size:14px;color:var(--muted)}
+.add{display:grid;place-items:center;font:900 30px "Archivo";border-left:2px solid var(--rule)}
+.add.in{background:var(--ink);color:var(--bg)}
+.line.sel{background:var(--surface);box-shadow:inset 6px 0 0 var(--red)}
+/* map */
+.map{flex:1;position:relative;background:var(--map-land)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.lab{position:absolute;transform:translate(-4px,-100%);background:var(--surface);color:var(--ink);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:1px 7px 0;font:900 20px/1.15 "Archivo";font-stretch:62%;white-space:nowrap}
+.lab.sel{background:var(--red);color:var(--on-red);font-size:24px;padding:2px 9px 0}
+.lab.fix{border-style:dashed}.lab.dim{opacity:.7;box-shadow:none}
+.strip{border-top:3px solid var(--rule);background:var(--surface);padding:12px 14px 14px}
+.strip .big{font-size:44px}
+.strip h2{margin:2px 0 0;font:900 26px/1 "Archivo";font-stretch:62%;text-transform:uppercase}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;width:100%;margin-top:12px;border:2px solid var(--ink);background:var(--red);color:var(--on-red);font:900 18px "Archivo";font-stretch:75%;text-transform:uppercase;letter-spacing:.06em;box-shadow:4px 4px 0 var(--ink)}
+.btn.s{background:var(--surface);color:var(--ink)}.btn.ink{background:var(--ink);color:var(--bg);box-shadow:4px 4px 0 var(--red)}
+/* detail */
+.hero{padding:12px 14px;border-bottom:3px solid var(--rule)}
+.hero .big{font-size:84px}
+.hero h1{margin:6px 0 0;font:900 38px/.92 "Archivo";font-stretch:62%;text-transform:uppercase}
+.tbl{display:grid;grid-template-columns:110px 1fr;margin:0}
+.tbl dt,.tbl dd{margin:0;padding:9px 14px;border-bottom:2px solid var(--rule)}.tbl dt{color:var(--muted)}
+.stamps{display:flex;gap:10px;flex-wrap:wrap;padding:12px 14px}
+/* roteiro */
+.poster{background:var(--red);color:var(--on-red);padding:12px 14px 14px;border-bottom:3px solid var(--rule)}
+.poster .big{font-size:110px}
+.poster h2{margin:4px 0 0;font:900 30px/.95 "Archivo";font-stretch:62%;text-transform:uppercase}
+.poster .btn{background:var(--ink);color:var(--bg);box-shadow:4px 4px 0 var(--bg);border-color:var(--bg)}
+.ent{position:relative}
+.ent.done .t,.ent.done .n{opacity:.45}
+.ent.done::after{content:"FEITO";position:absolute;right:62px;top:20px;border:3px solid var(--blue);color:var(--blue);padding:0 8px;font:900 22px "Archivo";font-stretch:70%;letter-spacing:.1em;transform:rotate(-6deg)}
+.hop{padding:5px 14px;font:700 12px "Archivo";font-stretch:80%;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-bottom:2px dashed var(--rule)}
+.hop.warn{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(200,16,46,.14) 8px 10px);color:var(--ink);border-bottom:2px solid var(--rule)}
+.who{padding:6px 14px;border-bottom:2px solid var(--rule);font-size:13px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="bar"><h1>Carnaval BH · alta fidelidade v2 · lambe-lambe</h1><button id="t" aria-pressed="false">Tema escuro</button></div>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="city" viewBox="0 0 360 520" preserveAspectRatio="xMidYMid slice">
+ <rect width="360" height="520" fill="var(--map-land)"/>
+ <path d="M0 420 C80 400 140 470 230 450 S330 480 360 460 V520 H0Z" fill="var(--map-water)"/>
+ <g stroke="var(--map-road)" stroke-width="10" fill="none"><path d="M0 104H360M0 220H360M0 326H360M118 0V400M248 0V400"/><path d="M0 60L360 300" stroke-width="14"/></g>
+</symbol>
+<symbol id="route" viewBox="0 0 360 520"><g fill="none" stroke-linejoin="miter" stroke-linecap="butt">
+ <path d="M70 220H118V104H248V220L300 300" stroke="var(--ink)" stroke-width="14"/>
+ <path d="M70 220H118V104H248V220L300 300" stroke="var(--red)" stroke-width="8"/>
+ <path d="M70 220H118V104H248V220L300 300" stroke="var(--surface)" stroke-width="2" stroke-dasharray="2 14"/></g>
+ <rect x="62" y="212" width="16" height="16" fill="var(--surface)" stroke="var(--ink)" stroke-width="3"/>
+ <path d="M300 288 L310 306 H290Z" fill="var(--ink)"/></symbol>
+</defs></svg>
+
+<div class="row">
+
+<!-- 1. PROGRAMAÇÃO (home) -->
+<figure><div class="ph">
+ <div class="mast"><div class="big">Carnaval<br>BH</div><div style="text-align:right"><span class="stamp red">2026 · provisório</span><div class="cap" style="margin-top:8px">Entrar</div></div></div>
+ <div class="nav"><a class="on">Programação</a><a>Mapa</a><a>Roteiro</a></div>
+ <div class="days"><div class="day"><span class="cap">sex</span><b>06</b></div><div class="day on"><span class="cap">sáb</span><b>07</b></div><div class="day"><span class="cap">dom</span><b>08</b></div><div class="day"><span class="cap">seg</span><b>09</b></div></div>
+ <div class="scroll">
+  <div class="grp cap">Manhã</div>
+  <div class="line"><div class="t">10:00</div><div class="n"><b>Bloco A</b><span>Centro</span></div><div class="add in">✓</div></div>
+  <div class="grp cap">Tarde · 24 desfiles · 2 filtros</div>
+  <div class="line sel"><div class="t">14:00</div><div class="n"><b>Bloco Exemplo</b><span>Savassi · com percurso</span></div><div class="add">+</div></div>
+  <div class="line"><div class="t">14:30</div><div class="n"><b>Bloco C</b><span>Lourdes · com percurso</span></div><div class="add">+</div></div>
+  <div class="line"><div class="t">16:30</div><div class="n"><b>Bloco D</b><span>Funcionários · ponto fixo</span></div><div class="add">+</div></div>
+  <div class="grp cap">Noite</div>
+  <div class="line"><div class="t">18:00</div><div class="n"><b>Bloco E</b><span>Santa Tereza</span></div><div class="add">+</div></div>
+ </div>
+ <div class="strip" style="padding:0;display:flex"><div class="cap" style="flex:1;padding:14px;border-right:2px solid var(--rule)">Filtros (2)</div><div class="cap" style="flex:1;padding:14px">Buscar</div></div>
+</div><figcaption>Programação (início)</figcaption></figure>
+
+<!-- 2. MAPA -->
+<figure><div class="ph">
+ <div class="mast" style="padding:8px 14px"><div class="big" style="font-size:28px">Carnaval BH</div><span class="stamp red">2026 · provisório</span></div>
+ <div class="nav"><a>Programação</a><a class="on">Mapa</a><a>Roteiro</a></div>
+ <div class="days"><div class="day" style="min-height:44px"><span class="cap">sex</span></div><div class="day on" style="min-height:44px"><span class="cap">sáb 07</span></div><div class="day" style="min-height:44px"><span class="cap">dom</span></div><div class="day" style="min-height:44px"><span class="cap">seg</span></div></div>
+ <div class="map"><svg viewBox="0 0 360 520" preserveAspectRatio="xMidYMid slice"><use href="#city"/><path d="M20 326H118V400" fill="none" stroke="var(--ink)" stroke-width="4" opacity=".4"/><use href="#route"/></svg>
+  <div class="lab sel" style="left:78px;top:212px">14:00</div>
+  <div class="lab dim" style="left:30px;top:326px">10:00</div>
+  <div class="lab fix" style="left:262px;top:112px">16:30</div>
+  <div class="lab dim" style="left:230px;top:392px">18:00</div></div>
+ <div class="strip"><div style="display:flex;justify-content:space-between;align-items:flex-end"><div class="big">14:00</div><span class="stamp blue">início estimado</span></div>
+  <h2>Bloco Exemplo</h2><div class="muted">Savassi · percurso 1,8 km</div>
+  <div class="btn">+ Roteiro</div></div>
+</div><figcaption>Mapa, desfile selecionado</figcaption></figure>
+
+<!-- 3. DETALHE -->
+<figure><div class="ph">
+ <div class="nav"><a>← Voltar</a><a class="on">Detalhe</a></div>
+ <div class="map" style="flex:none;height:180px"><svg viewBox="0 0 360 520" preserveAspectRatio="xMidYMid slice"><use href="#city"/><use href="#route"/></svg></div>
+ <div class="hero" style="border-top:3px solid var(--rule)"><div class="cap">Sáb 07/02</div><div class="big">14:00</div><h1>Bloco Exemplo</h1></div>
+ <dl class="tbl"><dt class="cap">Bairro</dt><dd>Savassi</dd><dt class="cap">Concentração</dt><dd>Praça Exemplo, 100</dd><dt class="cap">Percurso</dt><dd>1,8 km · 6 ruas</dd><dt class="cap">Fonte</dt><dd>Prefeitura de BH</dd></dl>
+ <div class="stamps"><span class="stamp blue">início estimado</span><span class="stamp blue">samba · tag de Ana</span></div>
+ <div style="padding:0 14px 14px;margin-top:auto"><div class="btn">+ Roteiro</div><div class="btn s">Marcar estilo</div></div>
+</div><figcaption>Detalhe</figcaption></figure>
+
+<!-- 4. ROTEIRO -->
+<figure><div class="ph">
+ <div class="mast" style="padding:8px 14px"><div class="big" style="font-size:28px">Carnaval BH</div><span class="stamp red">2026 · provisório</span></div>
+ <div class="nav"><a>Programação</a><a>Mapa</a><a class="on">Roteiro</a></div>
+ <div class="scroll">
+  <div class="poster"><div class="cap">Próxima parada · Rolê do bloco</div><div class="big">14:00</div><h2>Bloco Exemplo</h2><div>450 m · ~6 min a pé</div><span class="stamp" style="margin-top:8px;color:var(--on-red)">estimativa</span><div class="btn">Abrir no Google Maps</div></div>
+  <div class="who">Editado por Ana · há 2 min · <u>copiar link</u></div>
+  <div class="grp cap">Sáb 07/02</div>
+  <div class="line ent done"><div class="t">10:00</div><div class="n"><b>Bloco A</b><span>Centro</span></div><div class="add in">✓</div></div>
+  <div class="hop">↓ 1,2 km · ~16 min a pé · estimativa</div>
+  <div class="line"><div class="t">14:00</div><div class="n"><b>Bloco Exemplo</b><span>Levar água. · Bia</span></div><div class="add"></div></div>
+  <div class="hop warn">Atenção: Bloco C começa 14:30. ~12 min a pé · estimativa</div>
+  <div class="line"><div class="t">14:30</div><div class="n"><b>Bloco C</b><span>Lourdes</span></div><div class="add"></div></div>
+  <div class="grp cap">Dom 08/02</div>
+  <div class="line"><div class="t">11:00</div><div class="n"><b>Bloco D</b><span>Funcionários · ponto fixo</span></div><div class="add"></div></div>
+ </div>
+</div><figcaption>Roteiro</figcaption></figure>
+
+</div>
+<script>
+const r=document.documentElement,b=document.getElementById('t');
+function set(t){r.dataset.theme=t;b.textContent=t==='dark'?'Tema claro':'Tema escuro';b.setAttribute('aria-pressed',t==='dark')}
+set(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+b.onclick=()=>set(r.dataset.theme==='dark'?'light':'dark');
+</script></body></html>

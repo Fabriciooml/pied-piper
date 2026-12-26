@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carnaval BH: alta fidelidade v3 (mapa de transporte)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* ===== Theme tokens. A theme is only this block. Components use semantic tokens only. =====
+   Each day of Carnaval is a "line" with its own color, used for its chip, its Percursos and its Roteiro line. */
+:root,[data-theme=light]{
+ --bg:#FFFFFF;--panel:#F2F4F7;--ink:#14181F;--muted:#5B6470;--rule:#D5D9DF;--strong:#14181F;
+ --day-1:#0A58CA;--day-2:#0B7A3E;--day-3:#A34A00;--day-4:#C1121F;--on-day:#FFFFFF;
+ --warn:#8A4B00;--warn-bg:#FFF1CC;
+ --map-land:#EEF0F3;--map-road:#FFFFFF;--map-water:#C9D8E6;--page:#8f959e}
+[data-theme=dark]{
+ --bg:#0E1116;--panel:#1A1F27;--ink:#F1F3F5;--muted:#98A1AD;--rule:#2C333D;--strong:#F1F3F5;
+ --day-1:#5AA2FF;--day-2:#3DD68C;--day-3:#FFA24A;--day-4:#FF6B6B;--on-day:#0E1116;
+ --warn:#FFD98A;--warn-bg:#3A2A10;
+ --map-land:#151A21;--map-road:#2A313B;--map-water:#12202D;--page:#06080b}
+/* ===== Base ===== */
+*{box-sizing:border-box}
+body{margin:0;padding:24px;font:16px/1.4 "Atkinson Hyperlegible Next",system-ui,sans-serif;background:var(--page);color:var(--ink)}
+.bar{display:flex;gap:12px;align-items:center;margin-bottom:20px;color:#fff;flex-wrap:wrap}
+.bar h1{font:800 20px "Atkinson Hyperlegible Next";margin:0;flex:1}
+.bar button{font:600 14px "Atkinson Hyperlegible Next";padding:10px 16px;min-height:44px;border:2px solid #fff;background:transparent;color:#fff;border-radius:6px;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:28px}
+figure{margin:0}figcaption{color:#fff;font:600 13px "Atkinson Hyperlegible Next";text-align:center;margin-top:10px}
+.ph{width:360px;height:740px;background:var(--bg);color:var(--ink);border:2px solid var(--strong);border-radius:20px;position:relative;overflow:hidden;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
+.l1{--line:var(--day-1)}.l2{--line:var(--day-2)}.l3{--line:var(--day-3)}.l4{--line:var(--day-4)}
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px}
+.top b{font:800 20px "Atkinson Hyperlegible Next";letter-spacing:-.01em}
+.notice{font:600 12px "Atkinson Hyperlegible Next";padding:3px 8px;border:1.5px dashed var(--muted);border-radius:4px;color:var(--muted)}
+/* line bullets (days) */
+.lines{display:flex;gap:10px;padding:4px 16px 12px}
+.bul{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;font:600 12px "Atkinson Hyperlegible Next";color:var(--muted)}
+.bul i{width:46px;height:46px;border-radius:50%;background:var(--bl);color:var(--on-day);display:grid;place-items:center;font:800 20px "Atkinson Hyperlegible Next";font-style:normal}
+.bul.on{color:var(--ink)}.bul.on i{opacity:1;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--bl)}
+/* departure board */
+.board{flex:1;overflow:auto;border-top:2px solid var(--strong)}
+.head,.dep{display:grid;grid-template-columns:78px 1fr 56px;align-items:center}
+.head{padding:6px 16px;font:600 12px "Atkinson Hyperlegible Next";color:var(--muted);background:var(--panel);border-bottom:1px solid var(--rule);text-transform:uppercase;letter-spacing:.06em}
+.dep{padding:10px 0 10px 16px;border-bottom:1px solid var(--rule);min-height:64px}
+.dep .t{font:800 22px "Atkinson Hyperlegible Next"}
+.dep b{display:block;font:800 17px/1.2 "Atkinson Hyperlegible Next"}.dep span{font-size:14px;color:var(--muted)}
+.dep .go{display:grid;place-items:center;width:40px;height:40px;border:2px solid var(--strong);border-radius:50%;font:800 22px "Atkinson Hyperlegible Next"}
+.dep .go.in{background:var(--line);border-color:var(--line);color:var(--on-day)}
+.dep.sel{background:var(--panel);box-shadow:inset 5px 0 0 var(--line)}
+.dep .tag{margin-left:6px}
+.tag{display:inline-block;font:600 12px "Atkinson Hyperlegible Next";padding:1px 6px;border:1.5px dashed currentColor;border-radius:4px;vertical-align:1px;color:var(--warn)}
+.tag.solid{border-style:solid;color:var(--ink)}
+/* bottom nav */
+.tabs{display:flex;border-top:2px solid var(--strong);background:var(--bg)}
+.tab{flex:1;text-align:center;padding:14px 0;font:600 14px "Atkinson Hyperlegible Next";color:var(--muted);position:relative;min-height:52px}
+.tab.on{color:var(--ink);font-weight:800}.tab.on::before{content:"";position:absolute;left:18%;right:18%;top:-2px;height:5px;background:var(--line,var(--ink));border-radius:0 0 3px 3px}
+/* map */
+.map{flex:1;position:relative;background:var(--map-land)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.halo{position:absolute;font:800 15px "Atkinson Hyperlegible Next";color:var(--ink);text-shadow:-2px 0 var(--bg),2px 0 var(--bg),0 -2px var(--bg),0 2px var(--bg),-2px -2px var(--bg),2px 2px var(--bg),-2px 2px var(--bg),2px -2px var(--bg);white-space:nowrap}
+.halo.sel{font-size:18px}
+.card{background:var(--bg);border-top:2px solid var(--strong);padding:12px 16px 14px}
+.card h2{margin:0;font:800 22px/1.15 "Atkinson Hyperlegible Next"}
+.card .meta{color:var(--muted);font-size:15px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;width:100%;margin-top:12px;border-radius:6px;border:2px solid var(--strong);background:var(--strong);color:var(--bg);font:800 17px "Atkinson Hyperlegible Next"}
+.btn.s{background:transparent;color:var(--ink)}.btn.line{background:var(--line);border-color:var(--line);color:var(--on-day)}
+/* detail: route diagram */
+.diag{padding:6px 16px 6px 16px}
+.stop{display:grid;grid-template-columns:34px 1fr;min-height:70px}
+.stop .rail{position:relative}
+.stop .rail::before{content:"";position:absolute;left:14px;top:0;bottom:0;width:6px;background:var(--line)}
+.stop:first-child .rail::before{top:22px}.stop:last-child .rail::before{bottom:calc(100% - 22px)}
+.stop .rail i{position:absolute;left:5px;top:12px;width:24px;height:24px;border-radius:50%;background:var(--bg);border:5px solid var(--line)}
+.stop .rail i.derived{border-style:dashed}
+.stop .tx{padding:6px 0 10px 8px}.stop .tx b{font:800 17px "Atkinson Hyperlegible Next"}
+.hop{display:grid;grid-template-columns:34px 1fr;min-height:34px}
+.hop .rail{position:relative}.hop .rail::before{content:"";position:absolute;left:14px;top:0;bottom:0;width:6px;background:var(--line)}
+.hop .tx{padding:6px 0 6px 8px;color:var(--muted);font-size:14px;align-self:center}
+.hop.est .rail::before{background:repeating-linear-gradient(180deg,var(--line) 0 7px,transparent 7px 12px)}
+.hop.warn .tx{color:var(--warn);background:var(--warn-bg);border-radius:4px;padding:6px 8px;margin:4px 0;font-weight:600}
+.kv{display:grid;grid-template-columns:110px 1fr;margin:0;border-top:1px solid var(--rule)}
+.kv dt,.kv dd{margin:0;padding:9px 16px;border-bottom:1px solid var(--rule)}.kv dt{color:var(--muted);font-size:14px}
+/* roteiro */
+.scroll{flex:1;overflow:auto}
+.next{margin:4px 16px 12px;padding:12px 14px;border:2px solid var(--line);border-radius:8px;background:var(--panel)}
+.next .k{font:600 12px "Atkinson Hyperlegible Next";text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.next .t{font:800 44px/1 "Atkinson Hyperlegible Next";margin:2px 0}
+.next h2{margin:0;font:800 20px "Atkinson Hyperlegible Next"}
+.lh{display:flex;align-items:center;gap:10px;padding:12px 16px 6px;font:800 15px "Atkinson Hyperlegible Next"}
+.lh i{width:30px;height:30px;border-radius:50%;background:var(--line);color:var(--on-day);display:grid;place-items:center;font:800 14px "Atkinson Hyperlegible Next";font-style:normal}
+.st{display:grid;grid-template-columns:56px 34px 1fr 40px;min-height:66px;padding-right:16px;align-items:start}
+.st .t{font:800 17px "Atkinson Hyperlegible Next";text-align:right;padding:10px 6px 0 0}
+.st .rail{position:relative;align-self:stretch}.st .rail::before{content:"";position:absolute;left:14px;top:0;bottom:0;width:6px;background:var(--line)}
+.st.first .rail::before{top:22px}.st.last .rail::before{bottom:calc(100% - 22px)}
+.st .rail i{position:absolute;left:5px;top:12px;width:24px;height:24px;border-radius:50%;background:var(--bg);border:5px solid var(--line)}
+.st.done .rail i{background:var(--line)}
+.st.now .rail i{box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--line)}
+.st .tx{padding:8px 0 8px 8px}.st .tx b{display:block;font:800 17px/1.2 "Atkinson Hyperlegible Next"}.st .tx span{font-size:14px;color:var(--muted)}
+.st.done .tx b{color:var(--muted);text-decoration:line-through}
+.st .ck{margin-top:12px;width:28px;height:28px;border:2px solid var(--strong);border-radius:6px;display:grid;place-items:center;font:800 16px "Atkinson Hyperlegible Next"}
+.st.done .ck{background:var(--line);border-color:var(--line);color:var(--on-day)}
+.hp{display:grid;grid-template-columns:56px 34px 1fr;min-height:30px}
+.hp .rail{position:relative}.hp .rail::before{content:"";position:absolute;left:14px;top:0;bottom:0;width:6px;background:repeating-linear-gradient(180deg,var(--line) 0 7px,transparent 7px 12px)}
+.hp .tx{padding:4px 16px 4px 8px;font-size:13px;color:var(--muted);align-self:center}
+.hp.warn .tx{color:var(--warn);background:var(--warn-bg);border-radius:4px;font-weight:600;margin:4px 16px 4px 8px}
+.who{padding:0 16px 6px;font-size:13px;color:var(--muted)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="bar"><h1>Carnaval BH · alta fidelidade v3 · mapa de transporte</h1><button id="t" aria-pressed="false">Tema escuro</button></div>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="city" viewBox="0 0 360 520" preserveAspectRatio="xMidYMid slice">
+ <rect width="360" height="520" fill="var(--map-land)"/>
+ <path d="M0 430 C80 410 140 480 230 460 S330 490 360 470 V520 H0Z" fill="var(--map-water)"/>
+ <g stroke="var(--map-road)" stroke-width="9" fill="none"><path d="M0 104H360M0 220H360M0 326H360M118 0V400M248 0V400"/><path d="M0 60L360 300" stroke-width="13"/></g>
+</symbol>
+<!-- A Percurso: casing, thick colored line, station at start (dashed ring = derived/unofficial), terminal tick at end -->
+<symbol id="route" viewBox="0 0 360 520"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M70 220H118V104H248V220L300 300" stroke="var(--bg)" stroke-width="16"/>
+ <path d="M70 220H118V104H248V220L300 300" stroke="var(--line)" stroke-width="10"/></g>
+ <circle cx="70" cy="220" r="11" fill="var(--bg)" stroke="var(--line)" stroke-width="5" stroke-dasharray="5 3"/>
+ <circle cx="300" cy="300" r="11" fill="var(--bg)" stroke="var(--line)" stroke-width="5" stroke-dasharray="5 3"/></symbol>
+<symbol id="other" viewBox="0 0 360 520"><path d="M20 326H118V400" fill="none" stroke="var(--line)" stroke-width="6" stroke-linecap="round" opacity=".45"/><circle cx="20" cy="326" r="7" fill="var(--bg)" stroke="var(--line)" stroke-width="4" opacity=".7"/></symbol>
+</defs></svg>
+
+<div class="row">
+
+<!-- 1. PROGRAMAÇÃO -->
+<figure><div class="ph l1">
+ <div class="top"><b>Carnaval BH</b><span class="notice">Dados de 2026 · provisório</span></div>
+ <div class="lines"><div class="bul on" style="--bl:var(--day-1)"><i>14</i>sáb</div><div class="bul" style="--bl:var(--day-2)"><i>15</i>dom</div><div class="bul" style="--bl:var(--day-3)"><i>16</i>seg</div><div class="bul" style="--bl:var(--day-4)"><i>17</i>ter</div></div>
+ <div class="board">
+  <div class="head"><span>Hora</span><span>Bloco</span><span></span></div>
+  <div class="dep"><div class="t">10:00</div><div><b>Bloco A</b><span>Centro</span></div><div class="go in">✓</div></div>
+  <div class="dep sel"><div class="t">14:00</div><div><b>Bloco Exemplo</b><span>Savassi · percurso 1,8 km</span></div><div class="go">+</div></div>
+  <div class="dep"><div class="t">14:30</div><div><b>Bloco C</b><span>Lourdes · percurso 2,1 km</span></div><div class="go">+</div></div>
+  <div class="dep"><div class="t">16:30</div><div><b>Bloco D</b><span>Funcionários · ponto fixo</span></div><div class="go">+</div></div>
+  <div class="dep"><div class="t">18:00</div><div><b>Bloco E</b><span>Santa Tereza · percurso 0,9 km</span></div><div class="go">+</div></div>
+ </div>
+ <div class="tabs"><div class="tab on">Programação</div><div class="tab">Mapa</div><div class="tab">Roteiro</div><div class="tab">Filtros 2</div></div>
+</div><figcaption>Programação (quadro de partidas)</figcaption></figure>
+
+<!-- 2. MAPA -->
+<figure><div class="ph l1">
+ <div class="top"><b>Carnaval BH</b><span class="notice">2026 · provisório</span></div>
+ <div class="lines" style="padding-bottom:8px"><div class="bul on" style="--bl:var(--day-1)"><i style="width:38px;height:38px;font-size:17px">14</i></div><div class="bul" style="--bl:var(--day-2)"><i style="width:38px;height:38px;font-size:17px">15</i></div><div class="bul" style="--bl:var(--day-3)"><i style="width:38px;height:38px;font-size:17px">16</i></div><div class="bul" style="--bl:var(--day-4)"><i style="width:38px;height:38px;font-size:17px">17</i></div></div>
+ <div class="map" style="border-top:2px solid var(--strong)"><svg viewBox="0 0 360 520" preserveAspectRatio="xMidYMid slice"><use href="#city"/><use href="#other"/><use href="#route"/></svg>
+  <div class="halo sel" style="left:26px;top:236px">14:00 Bloco Exemplo</div>
+  <div class="halo" style="left:28px;top:296px">10:00</div>
+  <div class="halo" style="left:140px;top:84px">16:30 · ponto fixo</div>
+  <div class="halo" style="left:236px;top:395px">18:00</div></div>
+ <div class="card"><div class="meta">Sáb 14/02 · Savassi</div><h2>Bloco Exemplo <span class="tag">início estimado</span></h2>
+  <div class="btn line">Adicionar ao roteiro</div></div>
+ <div class="tabs"><div class="tab">Programação</div><div class="tab on">Mapa</div><div class="tab">Roteiro</div><div class="tab">Filtros 2</div></div>
+</div><figcaption>Mapa, desfile selecionado</figcaption></figure>
+
+<!-- 3. DETALHE -->
+<figure><div class="ph l1">
+ <div class="top"><b>← Mapa</b><span class="notice">2026 · provisório</span></div>
+ <div style="padding:0 16px 10px"><div class="meta" style="color:var(--muted)">Sáb 14/02 · Savassi</div><div style="font:800 56px/1 'Atkinson Hyperlegible Next';margin:2px 0">14:00</div><div style="font:800 26px/1.1 'Atkinson Hyperlegible Next'">Bloco Exemplo</div></div>
+ <div class="diag" style="border-top:2px solid var(--strong)">
+  <div class="stop"><div class="rail"><i class="derived"></i></div><div class="tx"><b>Concentração</b><br><span class="muted">Praça Exemplo, 100</span> <span class="tag">ponto derivado</span></div></div>
+  <div class="hop"><div class="rail"></div><div class="tx">1,8 km · 6 ruas</div></div>
+  <div class="stop"><div class="rail"><i class="derived"></i></div><div class="tx"><b>Dispersão</b><br><span class="tag">ponto derivado</span></div></div>
+ </div>
+ <dl class="kv"><dt>Estilo</dt><dd>samba <span class="tag">tag de Ana</span></dd><dt>Fonte</dt><dd>Prefeitura de BH</dd></dl>
+ <div style="padding:0 16px 14px;margin-top:auto"><div class="btn line">Adicionar ao roteiro</div><div class="btn s">Marcar estilo</div></div>
+</div><figcaption>Detalhe (Percurso como linha de metrô)</figcaption></figure>
+
+<!-- 4. ROTEIRO -->
+<figure><div class="ph l1">
+ <div class="top"><b>Rolê do bloco</b><span class="notice">2026 · provisório</span></div>
+ <div class="scroll">
+  <div class="who">Editado por Ana · há 2 min · copiar link</div>
+  <div class="next"><div class="k">Próxima parada</div><div class="t">14:00</div><h2>Bloco Exemplo</h2><div class="muted" style="font-size:15px">450 m · ~6 min a pé <span class="tag">estimativa</span></div><div class="btn line" style="min-height:48px">Abrir no Google Maps</div></div>
+  <div class="lh"><i>14</i>Sábado 14/02</div>
+  <div class="st first done"><div class="t">10:00</div><div class="rail"><i></i></div><div class="tx"><b>Bloco A</b><span>Centro</span></div><div class="ck">✓</div></div>
+  <div class="hp"><div></div><div class="rail"></div><div class="tx">1,2 km · ~16 min a pé · estimativa</div></div>
+  <div class="st now"><div class="t">14:00</div><div class="rail"><i></i></div><div class="tx"><b>Bloco Exemplo</b><span>Levar água. · Bia</span></div><div class="ck"></div></div>
+  <div class="hp warn"><div></div><div class="rail"></div><div class="tx">Bloco C começa 14:30. ~12 min a pé · estimativa</div></div>
+  <div class="st last"><div class="t">14:30</div><div class="rail"><i></i></div><div class="tx"><b>Bloco C</b><span>Lourdes</span></div><div class="ck"></div></div>
+  <div class="lh l2" style="--line:var(--day-2)"><i>15</i>Domingo 15/02</div>
+  <div class="st first last" style="--line:var(--day-2)"><div class="t">11:00</div><div class="rail"><i></i></div><div class="tx"><b>Bloco D</b><span>Funcionários · ponto fixo</span></div><div class="ck"></div></div>
+ </div>
+ <div class="tabs"><div class="tab">Programação</div><div class="tab">Mapa</div><div class="tab on">Roteiro</div><div class="tab">Filtros 2</div></div>
+</div><figcaption>Roteiro (cada dia é uma linha)</figcaption></figure>
+
+</div>
+<script>
+const r=document.documentElement,b=document.getElementById('t');
+function set(t){r.dataset.theme=t;b.textContent=t==='dark'?'Tema claro':'Tema escuro';b.setAttribute('aria-pressed',t==='dark')}
+set(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+b.onclick=()=>set(r.dataset.theme==='dark'?'light':'dark');
+</script></body></html>

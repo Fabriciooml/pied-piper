@@ -1,0 +1,13 @@
+/* Look values that do not change between light and dark. Components use these, never raw values. */
+:root {
+  --font-body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --radius: 8px;
+  --radius-lg: 14px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --tap: 48px;
+  --bar-width: 2px;
+}

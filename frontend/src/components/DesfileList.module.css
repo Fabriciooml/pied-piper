@@ -1,0 +1,8 @@
+.list { overflow-y: auto; border-top: 1px solid var(--rule); }
+.hour { position: sticky; top: 0; margin: 0; padding: 4px var(--space-4); background: var(--panel); border-bottom: 1px solid var(--rule); font-size: 13px; font-weight: 800; letter-spacing: 0.06em; }
+.item { display: grid; grid-template-columns: 64px 1fr; gap: var(--space-2); align-items: center; width: 100%; min-height: 60px; padding: var(--space-2) var(--space-4); border: 0; border-bottom: 1px solid var(--rule); background: transparent; text-align: left; }
+.time { font-size: 20px; font-weight: 800; }
+.name { display: block; font-size: 16px; font-weight: 800; line-height: 1.2; }
+.place { font-size: 13px; color: var(--muted); }
+.selected { background: var(--panel); box-shadow: inset 4px 0 0 var(--accent); }
+.empty { padding: var(--space-5) var(--space-4); color: var(--muted); }
