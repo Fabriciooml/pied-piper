@@ -26,6 +26,11 @@ class Settings:
     import_interval_hours: float
     # A new import with fewer than this share of the previous Desfiles is treated as broken.
     import_min_ratio: float
+    # Signs login tokens. Required (at least 32 characters); there is no default on purpose.
+    jwt_secret: str
+    # The refresh cookie is Secure (HTTPS only). Turn off only for plain-http local development.
+    cookie_secure: bool
+    invite_days: int
     # Built frontend. When the folder is missing (backend-only dev) the API still works.
     static_dir: Path
 
@@ -47,5 +52,8 @@ def load_settings() -> Settings:
         source_name=env("SOURCE_NAME", "Prefeitura de Belo Horizonte"),
         import_interval_hours=float(env("IMPORT_INTERVAL_HOURS", "24")),
         import_min_ratio=float(env("IMPORT_MIN_RATIO", "0.5")),
+        jwt_secret=env("JWT_SECRET_KEY", ""),
+        cookie_secure=env("COOKIE_SECURE", "true").lower() == "true",
+        invite_days=int(env("INVITE_DAYS", "7")),
         static_dir=Path(env("STATIC_DIR", REPO_ROOT / "frontend/dist")),
     )

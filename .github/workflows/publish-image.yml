@@ -49,4 +49,4 @@ jobs:
           tags: |
             ghcr.io/fabriciooml/pied_piper:main
             ghcr.io/fabriciooml/pied_piper:sha-${{ github.sha }}
-          labels: org.opencontainers.image.source=https://github.com/Fabriciooml/pied_piper
+          labels: org.opencontainers.image.source=https://github.com/Fabriciooml/pied-piper

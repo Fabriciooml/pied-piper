@@ -1,16 +1,10 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import App from "./App";
+import { desfile, EDITION, renderApp, stubApi } from "./testing";
 
 // The map needs WebGL, which the test environment does not have.
 vi.mock("./components/MapView", () => ({ MapView: () => <div data-testid="map" /> }));
-import type { Desfile } from "./types";
-
-const desfile = (id: number, date: string, time: string, bloco: string): Desfile => ({
-  id, bloco, date, time, address: "Rua A, 1", neighborhood: "Centro", lat: -19.9, lng: -43.9,
-});
 
 const DATA = [
   desfile(1, "2026-02-14", "10:00", "Bloco da Manhã"),
@@ -18,22 +12,20 @@ const DATA = [
   desfile(3, "2026-02-15", "11:00", "Bloco de Domingo"),
 ];
 
+const loggedOut = {
+  "POST /auth/refresh": { status: 401 },
+  "GET /api/desfiles": { body: DATA },
+  "GET /api/edition": { body: EDITION },
+};
+
 beforeEach(() => {
   history.replaceState(null, "", "/");
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
-  vi.stubGlobal("fetch", async (url: string) => ({
-    ok: true,
-    json: async () => (url.endsWith("/edition") ? { year: 2026, provisional: true, source: "PBH", updated_at: "2026-12-25T10:00:00Z", stale: false } : DATA),
-  }));
 });
 
-function renderApp() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><App /></QueryClientProvider>);
-}
-
-describe("App", () => {
+describe("main page", () => {
   it("opens on the busiest day and lists its blocos by hour", async () => {
+    stubApi(loggedOut);
     renderApp();
     expect(await screen.findByText("Bloco da Manhã")).toBeInTheDocument();
     expect(screen.getByText("Bloco da Tarde")).toBeInTheDocument();
@@ -42,6 +34,7 @@ describe("App", () => {
   });
 
   it("switches day and keeps it in the URL", async () => {
+    stubApi(loggedOut);
     renderApp();
     await screen.findByText("Bloco da Manhã");
     await userEvent.click(screen.getByRole("button", { name: /dom 15/ }));
@@ -50,6 +43,7 @@ describe("App", () => {
   });
 
   it("shows details and a directions link when a bloco is selected", async () => {
+    stubApi(loggedOut);
     renderApp();
     await userEvent.click(await screen.findByText("Bloco da Tarde"));
     const link = await screen.findByRole("link", { name: "Como chegar" });
@@ -59,16 +53,13 @@ describe("App", () => {
   });
 
   it("warns when the programação is stale", async () => {
-    vi.stubGlobal("fetch", async (url: string) => ({
-      ok: true,
-      json: async () => (url.endsWith("/edition") ? { year: 2026, provisional: true, source: "PBH", updated_at: null, stale: true } : DATA),
-    }));
+    stubApi({ ...loggedOut, "GET /api/edition": { body: { ...EDITION, updated_at: null, stale: true } } });
     renderApp();
     expect(await screen.findByText(/possivelmente desatualizada/)).toBeInTheDocument();
   });
 
   it("explains when blocos cannot be loaded", async () => {
-    vi.stubGlobal("fetch", async () => ({ ok: false, status: 500, json: async () => ({}) }));
+    stubApi({ ...loggedOut, "GET /api/desfiles": { status: 500 } });
     renderApp();
     expect(await screen.findByText(/Não foi possível carregar/)).toBeInTheDocument();
   });

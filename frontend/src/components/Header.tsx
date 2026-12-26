@@ -1,16 +1,20 @@
 import { config } from "../config";
 import { themes } from "../theme/themes";
 import type { ThemeId } from "../theme/themes";
-import type { Edition } from "../types";
+import type { Edition, Me } from "../types";
 import styles from "./Header.module.css";
 
 interface Props {
   edition?: Edition;
   theme: ThemeId;
   onToggleTheme: () => void;
+  user: Me | null;
+  onLogin: () => void;
+  onLogout: () => void;
+  onAdmin: () => void;
 }
 
-export function Header({ edition, theme, onToggleTheme }: Props) {
+export function Header({ edition, theme, onToggleTheme, user, onLogin, onLogout, onAdmin }: Props) {
   const nextLabel = themes[(themes.findIndex((t) => t.id === theme) + 1) % themes.length].label;
   return (
     <header className={styles.header}>
@@ -24,6 +28,14 @@ export function Header({ edition, theme, onToggleTheme }: Props) {
         <button className={styles.theme} onClick={onToggleTheme} aria-label={`Mudar para tema ${nextLabel}`}>
           {nextLabel}
         </button>
+        {user ? (
+          <>
+            {user.is_admin && <button className={styles.theme} onClick={onAdmin}>Admin</button>}
+            <button className={styles.theme} onClick={onLogout} aria-label={`Sair (${user.username})`}>Sair</button>
+          </>
+        ) : (
+          <button className={styles.theme} onClick={onLogin}>Entrar</button>
+        )}
       </div>
     </header>
   );

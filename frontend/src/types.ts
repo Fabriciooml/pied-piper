@@ -1,4 +1,4 @@
-/** Shapes returned by the backend. Mirrors backend/pied_piper/desfiles.py and edition.py. */
+/** Shapes returned by the backend. Mirrors backend/pied_piper/*.py. */
 
 export interface Desfile {
   id: number;
@@ -17,4 +17,38 @@ export interface Edition {
   source: string;
   updated_at: string | null; // when PBH data was last imported
   stale: boolean; // the last good import is older than 36 hours, or missing
+}
+
+export interface Me {
+  username: string;
+  is_admin: boolean;
+}
+
+export interface InviteCreated {
+  token: string; // shown once
+  expires_at: string;
+}
+
+export interface AccountRow {
+  username: string;
+  is_admin: boolean;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface SnapshotRow {
+  id: number;
+  edition_year: number;
+  source: string;
+  started_at: string;
+  finished_at: string | null;
+  status: "running" | "ok" | "failed";
+  desfile_count: number | null;
+  error: string | null;
+}
+
+export interface PullResult {
+  snapshot_id: number;
+  desfile_count: number;
+  unchanged: boolean;
 }

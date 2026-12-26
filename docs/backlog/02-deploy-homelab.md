@@ -1,6 +1,8 @@
 # 2. Deploy to homelab (LAN only)
 
-Status: the in-repo half is done (Dockerfile, `.github/workflows/publish-image.yml`, `/metrics` via prometheus-component, image tested locally). The `davros` manifests are written and pass `make test` there, but are not applied or committed. Remaining, by the owner: create the GitHub repo and push so the first image publishes, commit and push `davros`, and check Prometheus shows the target as up.
+Status: DEPLOYED to the homelab on 2026-12-26 (LAN). Verified: image published, pod ready, `carnaval.local.fabriciooml.dev` serves 2026 data from Postgres, Prometheus scrapes `/metrics`.
+
+Earlier notes: the in-repo half is done (Dockerfile, `.github/workflows/publish-image.yml`, `/metrics` via prometheus-component, image tested locally). The `davros` manifests are written and pass `make test` there, but are not applied or committed. Remaining, by the owner: create the GitHub repo and push so the first image publishes, commit and push `davros`, and check Prometheus shows the target as up.
 
 Prove the pipeline early: image build, Flux rollout, ingress, metrics.
 

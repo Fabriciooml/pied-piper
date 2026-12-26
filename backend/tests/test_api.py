@@ -46,3 +46,15 @@ def test_health_and_metrics(settings):
         assert client.get("/api/health").json() == {"status": "ok"}
         client.get("/api/health")
         assert "http_requests_total" in client.get("/metrics").text
+
+
+def test_page_paths_open_the_frontend_but_unknown_api_paths_stay_404(settings, tmp_path):
+    from dataclasses import replace
+
+    (tmp_path / "frontend").mkdir()
+    (tmp_path / "frontend" / "index.html").write_text("<div id='root'></div>")
+    with TestClient(build_app(replace(settings, static_dir=tmp_path / "frontend"))) as client:
+        assert "root" in client.get("/convite/abc").text
+        assert "root" in client.get("/admin").text
+        assert client.get("/api/nope").status_code == 404
+        assert client.get("/assets/missing.js").status_code == 404

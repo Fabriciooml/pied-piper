@@ -128,3 +128,21 @@ async def list_desfiles(session: AsyncSession, snapshot_id: int, day: str | None
         params["day"] = date.fromisoformat(day)
     query += " ORDER BY d.date, d.time, b.name, d.pbh_id"
     return [dict(row._mapping) for row in await session.execute(text(query), params)]
+
+
+async def recent_snapshots(session: AsyncSession, limit: int = 20) -> list[dict]:
+    rows = await session.execute(
+        text(
+            "SELECT id, edition_year, source, started_at, finished_at, status, desfile_count, error "
+            "FROM snapshot ORDER BY id DESC LIMIT :limit"
+        ),
+        {"limit": limit},
+    )
+    return [
+        {
+            **row._mapping,
+            "started_at": row.started_at.isoformat(),
+            "finished_at": row.finished_at.isoformat() if row.finished_at else None,
+        }
+        for row in rows
+    ]

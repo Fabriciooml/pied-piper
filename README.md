@@ -14,7 +14,7 @@ make run                                        # http://localhost:2000 (the fir
 
 For development run `make db`, then `make dev-api` and `make dev-web` in two terminals and open http://localhost:1996. The map uses free OpenFreeMap tiles, so no key or account is needed.
 
-`make test` and `make lint` check everything (backend tests start their own Postgres, so Docker must be running). `make import` runs one PBH import by hand. `make help` lists all commands.
+`make test` and `make lint` check everything (backend tests start their own Postgres, so Docker must be running). `make import` runs one PBH import by hand, and `make admin USER_NAME=fab` creates an Admin (it asks for a password). Every other account comes from an invite made on the Admin page (`/admin`). `make help` lists all commands.
 
 ## Layout
 

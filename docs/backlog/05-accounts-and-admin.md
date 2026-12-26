@@ -1,5 +1,7 @@
 # 5. Accounts and Admin
 
+Status: built and tested (backend 29 tests, frontend 19, and a live run of the full invite flow). Logins use fastapi-component's JWT plugin; the login field the plugin calls "email" holds the username. Not deployed yet: it needs `JWT_SECRET_KEY` in the cluster secret first (`make pied-piper-setup` in `davros`), then the first admin from `python -m pied_piper.create_admin`.
+
 Invite-only accounts and a minimal Admin page.
 
 ## Scope

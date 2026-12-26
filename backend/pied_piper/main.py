@@ -3,16 +3,34 @@
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi_component import create_app
+from fastapi_component.auth import JWTAuth
 from postgres_component import PostgresComponent
 from prometheus_component import Metrics
 from python_components import System
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from pied_piper.accounts import AccountStore
+from pied_piper.accounts_api import AccountsApi
+from pied_piper.auth_config import AuthConfig
 from pied_piper.desfiles import Desfiles
 from pied_piper.edition import EditionInfo
 from pied_piper.importer import Importer
 from pied_piper.migrations import Migrations
+from pied_piper.ratelimit import LoginRateLimit
 from pied_piper.scheduler import ImportScheduler
 from pied_piper.settings import Settings, load_settings
+
+
+class SinglePageFiles(StaticFiles):
+    """Serves the built frontend, and index.html for page paths like /convite/abc or /admin."""
+
+    async def get_response(self, path, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as error:
+            if error.status_code == 404 and not path.startswith(("api/", "auth/", "assets/")):
+                return await super().get_response("index.html", scope)
+            raise
 
 
 def build_system(settings: Settings, *, with_scheduler: bool = True) -> System:
@@ -21,6 +39,12 @@ def build_system(settings: Settings, *, with_scheduler: bool = True) -> System:
         "database": PostgresComponent(url=settings.database_url),
         "migrations": Migrations().using(["database"]),
         "importer": Importer(settings).using(["database", "metrics", "migrations"]),
+        "accounts": AccountStore().using(["database", "migrations"]),
+        "auth_config": AuthConfig(settings).using([]),
+        "auth": JWTAuth(cookie_secure=settings.cookie_secure).using(
+            {"user_store": "accounts", "token_store": "accounts", "config": "auth_config"}
+        ),
+        "accounts_api": AccountsApi(settings).using(["accounts", "importer", "database"]),
         "desfiles": Desfiles().using(["database", "migrations"]),
         "edition": EditionInfo(settings).using(["database", "migrations"]),
     }
@@ -35,9 +59,12 @@ def build_app(settings: Settings | None = None) -> FastAPI:
 
     def configure(app: FastAPI) -> None:
         system.get_component("metrics").instrument(app)  # HTTP metrics on /metrics
+        app.add_middleware(LoginRateLimit)
         # Mounted last so the API and /metrics win. Skipped when the frontend is not built.
         if settings.static_dir.is_dir():
-            app.mount("/", StaticFiles(directory=settings.static_dir, html=True), name="frontend")
+            app.mount(
+                "/", SinglePageFiles(directory=settings.static_dir, html=True), name="frontend"
+            )
 
     return create_app(system, configure=configure, title="Pied Piper")
 

@@ -69,5 +69,8 @@ def settings(database_url, tmp_path, write_source):
         source_name="PBH",
         import_interval_hours=24,
         import_min_ratio=0.5,
+        jwt_secret="test-secret-test-secret-test-secret-123",
+        cookie_secure=False,  # the test client talks plain http
+        invite_days=7,
         static_dir=Path("does-not-exist"),
     )
