@@ -5,9 +5,11 @@ export interface Filters {
   neighborhood: string; // exact neighborhood name, "" for all
   from: number; // start hour, 0-23: shows Desfiles that start at or after from:00
   until: number; // end hour, 1-24: shows Desfiles that start before until:00
+  styles: string[]; // user-added music styles; a Desfile matches when it has any of them
+  lgbt: boolean; // only blocos users marked as LGBT+ friendly
 }
 
-export const NO_FILTERS: Filters = { q: "", neighborhood: "", from: 0, until: 24 };
+export const NO_FILTERS: Filters = { q: "", neighborhood: "", from: 0, until: 24, styles: [], lgbt: false };
 
 /** Lowercase without accents, so "então" matches "Entao". */
 export const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -20,7 +22,9 @@ export function matches(d: Desfile, f: Filters): boolean {
     hour >= f.from &&
     hour < f.until &&
     (!f.neighborhood || d.neighborhood === f.neighborhood) &&
-    (!f.q.trim() || plain(d.bloco).includes(plain(f.q)))
+    (!f.q.trim() || plain(d.bloco).includes(plain(f.q))) &&
+    (f.styles.length === 0 || f.styles.some((style) => d.styles.includes(style))) &&
+    (!f.lgbt || d.lgbt_friendly)
   );
 }
 
@@ -28,7 +32,21 @@ export const filterDesfiles = (desfiles: Desfile[], f: Filters) => desfiles.filt
 
 /** How many filters are set, for the badge on the Filtros button. */
 export function activeCount(f: Filters): number {
-  return (f.q.trim() ? 1 : 0) + (f.neighborhood ? 1 : 0) + (f.from !== NO_FILTERS.from || f.until !== NO_FILTERS.until ? 1 : 0);
+  return (
+    (f.q.trim() ? 1 : 0) +
+    (f.neighborhood ? 1 : 0) +
+    (f.from !== NO_FILTERS.from || f.until !== NO_FILTERS.until ? 1 : 0) +
+    (f.styles.length > 0 ? 1 : 0) +
+    (f.lgbt ? 1 : 0)
+  );
+}
+
+/** True when a tag filter is on, which only ever shows blocos that someone has tagged. */
+export const tagFilterOn = (f: Filters) => f.styles.length > 0 || f.lgbt;
+
+/** How many different blocos in the list have no tag at all, so a tag filter cannot show them. */
+export function untaggedBlocos(desfiles: Desfile[]): number {
+  return new Set(desfiles.filter((d) => d.styles.length === 0 && !d.lgbt_friendly).map((d) => d.bloco_id)).size;
 }
 
 export interface NeighborhoodCount {

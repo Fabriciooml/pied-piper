@@ -1,4 +1,4 @@
-import type { AccountRow, Desfile, Edition, InviteCreated, Me, PullResult, Roteiro, RoteiroSummary, SnapshotRow } from "./types";
+import type { AccountRow, BlocoTag, Desfile, DuplicatePair, Edition, InviteCreated, Me, PullResult, Roteiro, RoteiroSummary, SnapshotRow } from "./types";
 
 /** The login token lives in memory only. The long-lived refresh token is an httpOnly cookie. */
 let accessToken: string | null = null;
@@ -73,6 +73,14 @@ export const api = {
     accessToken = null;
   },
 
+  tags: {
+    options: () => request<{ styles: string[] }>("/api/tag-options"),
+    list: (blocoId: number) => request<BlocoTag[]>(`/api/blocos/${blocoId}/tags`),
+    add: (blocoId: number, kind: "style" | "lgbt", value: string) =>
+      post<BlocoTag[]>(`/api/blocos/${blocoId}/tags`, { kind, value }),
+    remove: (blocoId: number, tagId: number) => send_<void>("DELETE", `/api/blocos/${blocoId}/tags/${tagId}`),
+  },
+
   roteiros: {
     list: () => request<RoteiroSummary[]>("/api/roteiros"),
     get: (id: string) => request<Roteiro>(`/api/roteiros/${id}`),
@@ -97,5 +105,9 @@ export const api = {
     accounts: () => request<AccountRow[]>("/api/admin/accounts"),
     snapshots: () => request<SnapshotRow[]>("/api/admin/snapshots"),
     pull: () => post<PullResult>("/api/admin/pull"),
+    duplicates: () => request<DuplicatePair[]>("/api/admin/duplicates"),
+    merge: (keepId: number, dropId: number) => post<void>("/api/admin/blocos/merge", { keep_id: keepId, drop_id: dropId }),
+    notDuplicate: (firstId: number, secondId: number) =>
+      post<void>("/api/admin/duplicates/dismiss", { first_id: firstId, second_id: secondId }),
   },
 };

@@ -2,6 +2,7 @@
 
 export interface Desfile {
   id: number;
+  bloco_id: number;
   bloco: string;
   date: string; // ISO date, e.g. 2026-02-14
   time: string; // HH:MM
@@ -9,6 +10,9 @@ export interface Desfile {
   neighborhood: string;
   lat: number;
   lng: number;
+  // Unofficial: added by account holders, not by PBH.
+  styles: string[];
+  lgbt_friendly: boolean;
 }
 
 export interface Edition {
@@ -89,4 +93,24 @@ export interface RoteiroSummary {
   updated_by: string;
   updated_at: string;
   entry_count: number;
+}
+
+export interface BlocoTag {
+  id: number;
+  kind: "style" | "lgbt";
+  value: string;
+  added_by: string;
+  added_at: string;
+}
+
+export interface DuplicateBloco {
+  id: number;
+  name: string;
+  desfiles: number;
+  tags: number;
+}
+
+export interface DuplicatePair {
+  a: DuplicateBloco;
+  b: DuplicateBloco;
 }

@@ -6,7 +6,7 @@ import { AuthProvider } from "./hooks/useAuth";
 import type { Desfile, Edition } from "./types";
 
 export const desfile = (id: number, date: string, time: string, bloco: string): Desfile => ({
-  id, bloco, date, time, address: "Rua A, 1", neighborhood: "Centro", lat: -19.9, lng: -43.9,
+  id, bloco_id: id, bloco, date, time, address: "Rua A, 1", neighborhood: "Centro", lat: -19.9, lng: -43.9, styles: [], lgbt_friendly: false,
 });
 
 export const EDITION: Edition = { year: 2026, provisional: true, source: "PBH", updated_at: "2026-12-25T10:00:00Z", stale: false };

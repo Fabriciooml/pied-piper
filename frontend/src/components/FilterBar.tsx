@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { activeCount, type Filters, type NeighborhoodCount } from "../lib/filter";
+import { activeCount, type Filters, type NeighborhoodCount, tagFilterOn } from "../lib/filter";
 import styles from "./FilterBar.module.css";
 
 interface Props {
@@ -9,12 +9,14 @@ interface Props {
   neighborhoods: NeighborhoodCount[]; // those with Desfiles on the selected day
   shown: number;
   total: number; // Desfiles on the selected day
+  styleOptions: string[]; // the music styles users can tag with
+  untagged: number; // blocos of the selected day with no tag, which a tag filter cannot show
 }
 
 const hours = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 const label = (hour: number) => `${String(hour).padStart(2, "0")}h`;
 
-export function FilterBar({ filters, onChange, onClear, neighborhoods, shown, total }: Props) {
+export function FilterBar({ filters, onChange, onClear, neighborhoods, shown, total, styleOptions, untagged }: Props) {
   const [open, setOpen] = useState(false);
   const active = activeCount(filters);
   // A neighborhood chosen on another day stays selectable, so the choice never disappears silently.
@@ -63,6 +65,27 @@ export function FilterBar({ filters, onChange, onClear, neighborhoods, shown, to
               </select>
             </label>
           </div>
+          <fieldset className={styles.tags}>
+            <legend className={styles.legend}>Marcações de usuários <span className={styles.unofficial}>não oficial</span></legend>
+            <div className={styles.chips}>
+              {styleOptions.map((style) => {
+                const on = filters.styles.includes(style);
+                return (
+                  <button
+                    key={style}
+                    className={`${styles.chip} ${on ? styles.chipOn : ""}`}
+                    aria-pressed={on}
+                    onClick={() => onChange({ styles: on ? filters.styles.filter((s) => s !== style) : [...filters.styles, style] })}
+                  >
+                    {style}
+                  </button>
+                );
+              })}
+              <button className={`${styles.chip} ${filters.lgbt ? styles.chipOn : ""}`} aria-pressed={filters.lgbt} onClick={() => onChange({ lgbt: !filters.lgbt })}>
+                LGBT+ friendly
+              </button>
+            </div>
+          </fieldset>
           {active > 0 && <button className={styles.clear} onClick={onClear}>Limpar filtros</button>}
         </div>
       )}
@@ -70,6 +93,12 @@ export function FilterBar({ filters, onChange, onClear, neighborhoods, shown, to
       {active > 0 && (
         <p className={styles.count} role="status">
           {shown} de {total} blocos neste dia
+          {tagFilterOn(filters) && untagged > 0 && (
+            <>
+              {" · "}
+              {untagged} {untagged === 1 ? "bloco ainda não tem marcação e não aparece" : "blocos ainda não têm marcação e não aparecem"} aqui
+            </>
+          )}
         </p>
       )}
     </div>

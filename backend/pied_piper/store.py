@@ -75,6 +75,14 @@ async def finish_snapshot(
         key = normalize_name(record.bloco)
         if key in bloco_ids:
             continue
+        merged = (
+            await session.execute(
+                text("SELECT bloco_id FROM bloco_alias WHERE name_key = :key"), {"key": key}
+            )
+        ).scalar()
+        if merged is not None:  # an Admin merged this name into another Bloco
+            bloco_ids[key] = merged
+            continue
         bloco_ids[key] = (
             await session.execute(
                 text(
@@ -118,8 +126,12 @@ async def finish_snapshot(
 
 async def list_desfiles(session: AsyncSession, snapshot_id: int, day: str | None) -> list[dict]:
     query = (
-        "SELECT d.pbh_id AS id, b.name AS bloco, d.date::text AS date, d.time, d.address, "
-        "d.neighborhood, d.lat, d.lng FROM desfile d JOIN bloco b ON b.id = d.bloco_id "
+        "SELECT d.pbh_id AS id, b.id AS bloco_id, b.name AS bloco, d.date::text AS date, d.time, d.address, "
+        "d.neighborhood, d.lat, d.lng, "
+        "COALESCE((SELECT array_agg(t.value ORDER BY t.value) FROM bloco_tag t "
+        "WHERE t.bloco_id = b.id AND t.kind = 'style'), '{}') AS styles, "
+        "EXISTS (SELECT 1 FROM bloco_tag t WHERE t.bloco_id = b.id AND t.kind = 'lgbt') AS lgbt_friendly "
+        "FROM desfile d JOIN bloco b ON b.id = d.bloco_id "
         "WHERE d.snapshot_id = :snapshot_id"
     )
     params: dict = {"snapshot_id": snapshot_id}

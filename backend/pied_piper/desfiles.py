@@ -12,6 +12,7 @@ from pied_piper import store
 
 class Desfile(BaseModel):
     id: int
+    bloco_id: int
     bloco: str
     date: str  # ISO date, e.g. 2026-02-14
     time: str  # HH:MM, local time (America/Sao_Paulo)
@@ -19,6 +20,9 @@ class Desfile(BaseModel):
     neighborhood: str
     lat: float
     lng: float
+    # Unofficial: added by account holders, not by PBH.
+    styles: list[str]
+    lgbt_friendly: bool
 
 
 class Desfiles(Component):

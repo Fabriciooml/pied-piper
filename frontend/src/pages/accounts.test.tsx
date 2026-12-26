@@ -115,6 +115,7 @@ describe("admin page", () => {
     "GET /api/me": { body: { username: "fab", is_admin: true } },
     "GET /api/admin/snapshots": { body: [{ id: 3, edition_year: 2026, source: "x", started_at: "2026-12-25T10:00:00Z", finished_at: "2026-12-25T10:00:05Z", status: "ok", desfile_count: 450, error: null }] },
     "GET /api/admin/accounts": { body: [{ username: "fab", is_admin: true, is_active: true, created_at: "2026-12-25T10:00:00Z" }] },
+    "GET /api/admin/duplicates": { body: [] },
   };
 
   it("lists snapshots and accounts, creates an invite link and pulls data", async () => {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { useAuth } from "../hooks/useAuth";
-import type { AccountRow, SnapshotRow } from "../types";
+import type { AccountRow, DuplicateBloco, DuplicatePair, SnapshotRow } from "../types";
 import styles from "./AdminPage.module.css";
 
 const when = (iso: string | null) =>
@@ -11,14 +11,18 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   const { user, loading } = useAuth();
   const [snapshots, setSnapshots] = useState<SnapshotRow[]>([]);
   const [accounts, setAccounts] = useState<AccountRow[]>([]);
+  const [duplicates, setDuplicates] = useState<DuplicatePair[]>([]);
   const [inviteLink, setInviteLink] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const [s, a] = await Promise.all([api.admin.snapshots(), api.admin.accounts()]);
-    setSnapshots(s);
-    setAccounts(a);
+    // Each part loads on its own, so one failing request does not blank the whole page.
+    const [s, a, d] = await Promise.allSettled([api.admin.snapshots(), api.admin.accounts(), api.admin.duplicates()]);
+    if (s.status === "fulfilled") setSnapshots(s.value);
+    if (a.status === "fulfilled") setAccounts(a.value);
+    if (d.status === "fulfilled") setDuplicates(d.value);
+    if ([s, a, d].some((r) => r.status === "rejected")) setMessage("Parte da página não carregou. Tente atualizar.");
   }, []);
 
   useEffect(() => {
@@ -47,6 +51,21 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function merge(keep: DuplicateBloco, drop: DuplicateBloco) {
+    if (!confirm(`Juntar “${drop.name}” em “${keep.name}”? Os desfiles e as marcações passam para “${keep.name}”.`)) return;
+    try {
+      await api.admin.merge(keep.id, drop.id);
+      await load();
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Não foi possível juntar os blocos.");
+    }
+  }
+
+  async function notDuplicate(pair: DuplicatePair) {
+    await api.admin.notDuplicate(pair.a.id, pair.b.id);
+    await load();
   }
 
   async function createInvite() {
@@ -83,6 +102,25 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
             <div data-testid="invite-link">{inviteLink}</div>
           </div>
         )}
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.heading}>Possíveis blocos repetidos</h2>
+        <p className={styles.muted}>Nomes parecidos. Nada é juntado sozinho: confira cada par.</p>
+        {duplicates.length === 0 && <p>Nenhum par para conferir.</p>}
+        <ul className={styles.list}>
+          {duplicates.map((pair) => (
+            <li key={`${pair.a.id}-${pair.b.id}`} className={styles.item}>
+              <div><strong>{pair.a.name}</strong> <span className={styles.muted}>({pair.a.desfiles} desfiles, {pair.a.tags} marcações)</span></div>
+              <div><strong>{pair.b.name}</strong> <span className={styles.muted}>({pair.b.desfiles} desfiles, {pair.b.tags} marcações)</span></div>
+              <div className={styles.row} style={{ marginTop: "var(--space-2)" }}>
+                <button className={styles.small} onClick={() => merge(pair.a, pair.b)}>Manter “{pair.a.name}”</button>
+                <button className={styles.small} onClick={() => merge(pair.b, pair.a)}>Manter “{pair.b.name}”</button>
+                <button className={styles.small} onClick={() => notDuplicate(pair)}>São blocos diferentes</button>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className={styles.section}>

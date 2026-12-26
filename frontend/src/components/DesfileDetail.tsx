@@ -2,6 +2,7 @@ import { longDate } from "../lib/dates";
 import { directionsUrl } from "../lib/links";
 import type { Desfile, Me } from "../types";
 import { AddToRoteiro } from "./AddToRoteiro";
+import { TagEditor } from "./TagEditor";
 import styles from "./DesfileDetail.module.css";
 
 interface Props {
@@ -22,6 +23,7 @@ export function DesfileDetail({ desfile, onClose, user, navigate }: Props) {
         {desfile.address}
         {desfile.neighborhood ? ` · ${desfile.neighborhood}` : ""}
       </div>
+      <TagEditor key={`tags-${desfile.bloco_id}`} desfile={desfile} user={user} />
       <AddToRoteiro key={desfile.id} desfile={desfile} user={user} navigate={navigate} />
       <div className={styles.row}>
         <a className={styles.primary} href={directionsUrl(desfile)} target="_blank" rel="noreferrer">

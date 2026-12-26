@@ -13,6 +13,7 @@ from pied_piper.accounts import AccountStore
 from pied_piper.accounts_api import AccountsApi
 from pied_piper.auth_config import AuthConfig
 from pied_piper.desfiles import Desfiles
+from pied_piper.duplicates import Duplicates
 from pied_piper.edition import EditionInfo
 from pied_piper.importer import Importer
 from pied_piper.migrations import Migrations
@@ -21,6 +22,8 @@ from pied_piper.roteiros import Roteiros
 from pied_piper.roteiros_api import RoteirosApi
 from pied_piper.scheduler import ImportScheduler
 from pied_piper.settings import Settings, load_settings
+from pied_piper.tags import Tags
+from pied_piper.tags_api import TagsApi
 
 
 class SinglePageFiles(StaticFiles):
@@ -49,6 +52,9 @@ def build_system(settings: Settings, *, with_scheduler: bool = True) -> System:
         "accounts_api": AccountsApi(settings).using(["accounts", "importer", "database"]),
         "roteiros": Roteiros().using(["database", "migrations"]),
         "roteiros_api": RoteirosApi(settings).using(["roteiros"]),
+        "tags": Tags().using(["database", "migrations"]),
+        "duplicates": Duplicates().using(["database", "migrations"]),
+        "tags_api": TagsApi().using(["tags", "duplicates"]),
         "desfiles": Desfiles().using(["database", "migrations"]),
         "edition": EditionInfo(settings).using(["database", "migrations"]),
     }

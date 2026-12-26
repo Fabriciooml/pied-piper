@@ -11,9 +11,10 @@ import { StaleNotice } from "../components/StaleNotice";
 import { useDesfiles, useEdition } from "../hooks/useDesfiles";
 import { useAuth } from "../hooks/useAuth";
 import { useFilters } from "../hooks/useFilters";
+import { useTagOptions } from "../hooks/useTags";
 import { useUrlParam } from "../hooks/useUrlParam";
 import type { ThemeId } from "../theme/themes";
-import { activeCount, filterDesfiles, neighborhoodCounts } from "../lib/filter";
+import { activeCount, filterDesfiles, neighborhoodCounts, untaggedBlocos } from "../lib/filter";
 import { daysWithCounts, groupByHour, pickInitialDay } from "../lib/group";
 
 const todayIso = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
@@ -40,6 +41,8 @@ export function MainPage({ navigate, theme, onToggleTheme }: Props) {
   const days = useMemo(() => daysWithCounts(desfiles ?? [], filtered), [desfiles, filtered]); // counts follow the filters
   const dayDesfiles = useMemo(() => (desfiles ?? []).filter((d) => d.date === day), [desfiles, day]);
   const neighborhoods = useMemo(() => neighborhoodCounts(dayDesfiles), [dayDesfiles]);
+  const untagged = useMemo(() => untaggedBlocos(dayDesfiles), [dayDesfiles]);
+  const { data: tagOptions } = useTagOptions();
   const groups = useMemo(() => (day ? groupByHour(filtered, day) : []), [filtered, day]);
   const visible = useMemo(() => groups.flatMap((g) => g.desfiles), [groups]);
   const selected = visible.find((d) => d.id === selectedId) ?? null;
@@ -79,6 +82,8 @@ export function MainPage({ navigate, theme, onToggleTheme }: Props) {
             neighborhoods={neighborhoods}
             shown={visible.length}
             total={dayDesfiles.length}
+            styleOptions={tagOptions?.styles ?? []}
+            untagged={untagged}
           />
         )}
       </div>

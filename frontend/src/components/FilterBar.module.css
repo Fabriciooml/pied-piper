@@ -10,3 +10,9 @@
 .hours { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .clear { justify-self: start; background: none; border: 0; padding: 0; text-decoration: underline; color: var(--ink); font: inherit; font-weight: 800; }
 .count { margin: var(--space-2) 0 0; font-size: 13px; color: var(--muted); }
+.tags { margin: 0; padding: 0; border: 0; }
+.legend { padding: 0; margin-bottom: var(--space-2); font-size: 14px; font-weight: 600; }
+.unofficial { margin-left: var(--space-1); padding: 0 5px; border: 1.5px dashed var(--warn); border-radius: 4px; font-size: 11px; color: var(--warn); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chip { min-height: 40px; padding: 0 var(--space-3); border-radius: 20px; border: 1.5px solid var(--rule); background: var(--bg); font-size: 14px; font-weight: 600; }
+.chipOn { background: var(--ink); border-color: var(--ink); color: var(--bg); }

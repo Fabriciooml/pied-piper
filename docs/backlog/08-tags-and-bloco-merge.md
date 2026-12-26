@@ -1,5 +1,7 @@
 # 8. Tags and Bloco merge
 
+Status: built and tested (backend 61 tests, frontend 96, and a live run on the real 2026 data). Differences from the plan: possible duplicates are computed when the Admin opens the page, not stored at import time, so they are always current; a pair can be dismissed as "different blocos". On the real 2026 names it finds 5 pairs, most of them different blocos (e.g. Saudade and Saúde), which is why nothing is merged automatically. An Admin can remove any Tag, and the person who added a Tag can remove it too.
+
 Crowd-sourced, unofficial metadata.
 
 ## Scope

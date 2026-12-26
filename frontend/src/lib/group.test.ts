@@ -3,7 +3,7 @@ import type { Desfile } from "../types";
 import { daysWithCounts, groupByHour, pickInitialDay } from "./group";
 
 const make = (id: number, date: string, time: string, bloco = `Bloco ${id}`): Desfile => ({
-  id, bloco, date, time, address: "", neighborhood: "", lat: 0, lng: 0,
+  id, bloco_id: id, bloco, date, time, address: "", neighborhood: "", lat: 0, lng: 0, styles: [], lgbt_friendly: false,
 });
 
 describe("daysWithCounts", () => {
